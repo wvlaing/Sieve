@@ -1,0 +1,1 @@
+SELECT org_name, COUNT(*) FROM jobs_raw GROUP BY org_name

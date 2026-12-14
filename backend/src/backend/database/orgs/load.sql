@@ -1,0 +1,1 @@
+SELECT name, ats, uri, enabled FROM orgs ORDER BY name

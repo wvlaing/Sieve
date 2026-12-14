@@ -1,0 +1,1 @@
+SELECT 1 FROM orgs LIMIT 1

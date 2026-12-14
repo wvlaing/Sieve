@@ -1,0 +1,1 @@
+SELECT org_name, role_id FROM jobs_raw
