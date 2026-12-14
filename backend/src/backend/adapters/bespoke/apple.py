@@ -207,4 +207,5 @@ class Apple(Adapter):
             f"{BASE}/en-us/details/{job_id}" + (f"/{slug}" if slug else ""),
             places(raw),
             parse_posted(raw.get("postDateInGMT")),
+            workplace="Hybrid",  # Apple's postings don't say, so assume it
         )

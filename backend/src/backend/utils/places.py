@@ -6,6 +6,7 @@
     normalize_locations("Austin, TX; boston, us; Hybrid - San Jose, CALIFORNIA", title)
     -> places    ["Austin, TX, United States", "Boston, MA, United States", "San Jose, CA, United States"]
        workplace "Hybrid"        ("Onsite" / "Remote" / "Hybrid" / "")
+                                 (clean.py adds "Omitted", see there)
        review    True if something couldn't be pinned down
 
 The rest of the program only ever sees clean places, so "is it in the US?" is just
@@ -23,7 +24,7 @@ from typing import NamedTuple
 
 US = "United States"
 NYC = "New York (NYC)"
-REMOTE_US = "Remote - United States"
+OMITTED = "Omitted"  # workplace for a job whose company states it on other jobs but not this one
 MULTIPLE = "Multiple Locations"
 FILL_STATE_FROM_CITY = (
     True  # "Boston, us" -> "Boston, MA, United States" (False: "Boston, United States")
@@ -845,17 +846,76 @@ def _parse(raw_text: str) -> tuple[tuple[str, ...], bool]:
     return tuple(out), review
 
 
+# Time zones named in a title: "Analyst (Mountain Time)", "Analyst (ET)", "(Remote - PT)".
+_ZONE_ORDER = ("ET", "CT", "MT", "PT")
+_ZONE_WORDS = {"eastern": "ET", "central": "CT", "mountain": "MT", "pacific": "PT"}
+_ZONE_PHRASE = re.compile(
+    r"\b(eastern|central|mountain|pacific)\s+"
+    r"(?:(?:standard|daylight)\s+)?(?:time\s*zone|timezone|time|tz)\b",
+    re.I,
+)
+_ZONE_ABBR = re.compile(
+    r"^([ECMP])[SD]?T$"
+)  # ET EST EDT CT CST CDT MT MST MDT PT PST PDT
+_ZONE_FILLER = {
+    "time",
+    "zone",
+    "timezone",
+    "remote",
+    "us",
+    "usa",
+    "or",
+    "and",
+    "hybrid",
+}
+_BRACKET = re.compile(r"[(\[]([^()\[\]]*)[)\]]")
+
+
+def _bracket_zones(inner: str) -> set[str]:
+    """Zones in '(ET)' / '(Remote - PT or MT)' / '(Eastern)'; nothing if the bracket
+    holds anything else (so '(CT)' next to a city, or '(Sales)', is left alone)."""
+    found: set[str] = set()
+    for word in re.findall(r"[A-Za-z]+", inner):
+        if m := _ZONE_ABBR.match(word):  # abbreviations must be capitals
+            found.add(m[1] + "T")
+        elif word.lower() in _ZONE_WORDS:
+            found.add(_ZONE_WORDS[word.lower()])
+        elif word.lower() not in _ZONE_FILLER:
+            return set()
+    return found
+
+
+def timezones(text: str) -> str:
+    """'Analyst (Mountain Time)' -> 'MT'; several -> 'ET PT' (always ET CT MT PT order);
+    none -> ''. Bare abbreviations count only inside brackets, because outside them
+    'CT' / 'MT' are Connecticut / Montana and 'PT' is part-time."""
+    found = {_ZONE_WORDS[m[1].lower()] for m in _ZONE_PHRASE.finditer(text)}
+    for m in _BRACKET.finditer(text):
+        found |= _bracket_zones(m[1])
+    return " ".join(z for z in _ZONE_ORDER if z in found)
+
+
 def normalize_locations(raw: str | Iterable[str], title: str = "") -> Result:
     """raw: one string (";"-separated) or a list of strings. The title is only used
-    to spot "(Remote)" / "(Hybrid)" for the work mode."""
+    to spot "(Remote)" / "(Hybrid)" for the work mode and "(Mountain Time)" for the
+    time zone.
+
+    A remote job is just "United States" with workplace "Remote" (a remote job abroad
+    keeps its country). When the title names a time zone, a place that is only the
+    country gets it added: "United States MT"."""
     raw_text = raw if isinstance(raw, str) else "; ".join(str(x) for x in raw if x)
-    places, review = _parse(raw_text)
+    found, review = _parse(raw_text)
     mode = workplace(raw_text, title)
-    if mode == "Remote" and not (places and all(is_non_us(p) for p in places)):
-        return Result(
-            [REMOTE_US], mode, review
-        )  # a remote job abroad keeps its country
-    return Result(list(places), mode, review)
+    if mode == "Remote" and not (found and all(is_non_us(p) for p in found)):
+        found = (US,)  # a remote job abroad keeps its country
+    if zone := timezones(title):
+        found = tuple(f"{US} {zone}" if p == US else p for p in found)
+    return Result(list(found), mode, review)
+
+
+def is_country_wide_us(place: str) -> bool:
+    """'United States' or 'United States ET': the whole country, not a real city/state."""
+    return place == US or place.startswith(f"{US} ")
 
 
 _NOT_US = {c for c in COUNTRIES if c != US} | {

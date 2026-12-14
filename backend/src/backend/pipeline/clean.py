@@ -78,12 +78,13 @@ def clean_title(title: str) -> str:
     return " ".join(text.split()).strip(" -|,:") or title
 
 
-def clean_job(job: RawJob) -> CleanJob | None:
-    """The cleaned job, or None to throw it out."""
-    return explain(job)[0]
+def clean_job(job: RawJob, org_declares: bool = False) -> CleanJob | None:
+    """The cleaned job, or None to throw it out. `org_declares`: some job from this
+    company has a workplace from the ATS, see `_declaring_orgs`."""
+    return explain(job, org_declares)[0]
 
 
-def explain(job: RawJob) -> tuple[CleanJob | None, str]:
+def explain(job: RawJob, org_declares: bool = False) -> tuple[CleanJob | None, str]:
     """clean_job, plus the reason when the job is thrown out."""
     for why, rx in _JUNK.items():
         if rx.search(job.title):
@@ -93,14 +94,29 @@ def explain(job: RawJob) -> tuple[CleanJob | None, str]:
     in_us = [p for p in found.places if not places.is_non_us(p)]
     if found.places and not in_us:
         return None, f"every location is outside the US: {found.places}"
-    confirmed_us = any(p.endswith(places.US) for p in in_us)
+    confirmed_us = any(
+        p.endswith(places.US) or places.is_country_wide_us(p) for p in in_us
+    )
     if _ABROAD_TITLE.search(job.title) and not confirmed_us:
         return None, "title names an Indian city and no location says US"
 
-    return _build(job, in_us, found.workplace), ""
+    return _build(job, in_us, found.workplace, org_declares), ""
 
 
-def _build(job: RawJob, in_us: list[str], found_mode: str) -> CleanJob:
+def _declaring_orgs(jobs: list[RawJob]) -> set[str]:
+    """Companies with at least one job whose ATS data states Remote / Hybrid / Onsite.
+    Only job.workplace counts here; a mode parsed out of a title or location doesn't."""
+    return {job.org_name for job in jobs if places.workplace(job.workplace)}
+
+
+def _build(
+    job: RawJob, in_us: list[str], found_mode: str, org_declares: bool = False
+) -> CleanJob:
+    # ATS data first, then what the title/locations say. A job with neither is "Omitted"
+    # if its company states it on other jobs (so we know it matters), else left blank.
+    mode = places.workplace(job.workplace) or found_mode
+    if not mode and org_declares:
+        mode = places.OMITTED
     return CleanJob(
         ats=job.ats,
         org_name=job.org_name,
@@ -110,7 +126,7 @@ def _build(job: RawJob, in_us: list[str], found_mode: str) -> CleanJob:
         seen=job.seen,  # turns them into Eastern
         url=job.url,
         places=in_us,
-        workplace=places.workplace(job.workplace) or found_mode,
+        workplace=mode,
     )
 
 
@@ -124,6 +140,8 @@ def rebuild() -> int:
     dropped = database.prune_older_than(days_ago(config.MAX_AGE_KEPT_DAYS))
     if dropped:
         print(f"Dropped {dropped} jobs older than {config.MAX_AGE_KEPT_DAYS} days")
-    jobs = [c for job in database.load_raw() if (c := clean_job(job))]
+    raw = database.load_raw()
+    declaring = _declaring_orgs(raw)
+    jobs = [c for job in raw if (c := clean_job(job, job.org_name in declaring))]
     database.replace_clean(jobs)
     return len(jobs)

@@ -36,6 +36,7 @@ class Ashby(Adapter):
                     *(s["location"] for s in raw.get("secondaryLocations") or []),
                 ],
                 parse_posted(raw.get("publishedAt")),
+                workplace=raw.get("workplaceType") or "",
             )
             for raw in r.json()["jobs"]
             if raw.get("isListed", True)
