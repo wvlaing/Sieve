@@ -17,8 +17,9 @@ def add(name: str, url: str) -> str:
     name, url = name.strip(), url.strip()
     if not name:
         raise AddError("Name is empty")
-    if not (ats := detect(url)):
+    if not (found := detect(url)):
         raise AddError(f"Don't know how to read {urlparse(url).hostname or url!r} yet")
+    ats, url = found
     if ats == "ashby" and not urlparse(url).path.strip("/"):
         raise AddError("An Ashby address ends with the company, like .../ramp")
     if name.casefold() in {o["name"].casefold() for o in database.load_orgs()}:
