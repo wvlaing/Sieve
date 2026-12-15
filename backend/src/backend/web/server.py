@@ -2,7 +2,6 @@
 
 import threading
 import traceback
-from collections import Counter
 from contextlib import asynccontextmanager
 from dataclasses import asdict, dataclass
 from datetime import datetime
@@ -17,11 +16,18 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from starlette.types import Scope
 
-from backend import database
+from backend import config, database
 from backend.config import FRONTEND_DIST
 from backend.models import CleanJob
-from backend.pipeline import add, clean, pull
-from backend.pipeline.view import FilterError, edit_filter, filter_rows, load_view
+from backend.pipeline import add, clean, pull, settings
+from backend.pipeline.view import (
+    FilterError,
+    Tally,
+    edit_filter,
+    filter_rows,
+    load_view,
+    tally_by_org,
+)
 from backend.utils.dates import EASTERN
 
 HAS_PAGE = (FRONTEND_DIST / "index.html").is_file()  # is the React app built?
@@ -41,6 +47,13 @@ class CompanyToggle(BaseModel):
 
     name: str
     enabled: bool
+
+
+class SettingsEdit(BaseModel):
+    """The body of POST /api/settings."""
+
+    days_shown: int
+    page_size: int
 
 
 class NewCompany(BaseModel):
@@ -87,23 +100,37 @@ def filters_view(kept: int | None = None) -> dict[str, Any]:
     return view
 
 
-def companies_view() -> list[dict[str, Any]]:
-    """The Companies table."""
-    total = database.raw_counts()
-    # switched-off companies still show how many of their jobs pass the filters
-    passing = Counter(j.org_name for j in load_view(include_hidden=True))
+def companies_view() -> dict[str, Any]:
+    """The Orgs table: one row per company, with where its jobs went. Switched-off
+    companies are counted too."""
+    tallies = tally_by_org()
     seconds = database.pull_seconds()
-    return [
-        {
-            "name": o["name"],
-            "ats": o["ats"],
-            "total": total.get(o["name"], 0),
-            "filtered": passing[o["name"]],
-            "enabled": o["enabled"],
-            "seconds": seconds.get(o["name"]),
-        }
-        for o in database.load_orgs()
-    ]
+    rows = []
+    for o in database.load_orgs():
+        t = tallies.get(o["name"], Tally())
+        rows.append(
+            {
+                "name": o["name"],
+                "ats": o["ats"],
+                "found": t.found,
+                "too_old": t.too_old,
+                "non_us": t.non_us,
+                "filtered": t.filtered,
+                "eligible": t.eligible,
+                "enabled": o["enabled"],
+                "seconds": seconds.get(o["name"]),
+            }
+        )
+    return {"max_age_days": settings.days_shown(), "companies": rows}
+
+
+def settings_view() -> dict[str, int]:
+    """The settings, plus the most each may be set to."""
+    return {
+        **settings.load(),
+        "max_days": config.MAX_AGE_KEPT_DAYS,
+        "max_page_size": config.MAX_PAGE_SIZE,
+    }
 
 
 def start_pull(full: bool = False) -> None:
@@ -168,6 +195,7 @@ async def same_origin_only(request: Request, call_next):
 # The page shows the "error" text of a failed request.
 @app.exception_handler(add.AddError)
 @app.exception_handler(FilterError)
+@app.exception_handler(settings.SettingsError)
 async def bad_edit(_: Request, e: ValueError):
     return JSONResponse({"error": str(e)}, status_code=400)
 
@@ -196,6 +224,17 @@ def post_filters(edit: FilterEdit):
     return filters_view(len(load_view()))
 
 
+@app.get("/api/settings")
+def get_settings():
+    return settings_view()
+
+
+@app.post("/api/settings")
+def post_settings(edit: SettingsEdit):
+    settings.save(edit.days_shown, edit.page_size)
+    return settings_view()
+
+
 @app.get("/api/companies")
 def get_companies():
     return companies_view()
@@ -211,7 +250,7 @@ def post_company(toggle: CompanyToggle):
 @app.post("/api/companies/add")
 def post_new_company(new: NewCompany):
     message = add.add(new.name, new.url)
-    return {"message": message, "companies": companies_view()}
+    return {"message": message, **companies_view()}
 
 
 @app.get("/api/status")

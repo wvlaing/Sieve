@@ -33,6 +33,7 @@ from backend.database.raw._jobs import (
     raw_counts,
     save_raw,
 )
+from backend.database.settings._settings import load_settings, save_settings
 
 
 def setup() -> bool:
@@ -64,6 +65,7 @@ __all__ = [
     "load_filters",
     "load_orgs",
     "load_raw",
+    "load_settings",
     "prune_older_than",
     "pull_seconds",
     "raw_counts",
@@ -72,6 +74,7 @@ __all__ = [
     "run_sql",
     "save_pull_seconds",
     "save_raw",
+    "save_settings",
     "seed_filters",
     "seed_orgs",
     "set_enabled",

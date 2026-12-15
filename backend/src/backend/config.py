@@ -43,15 +43,17 @@ WEB_HOST = _ENV.get("WEB_HOST", "0.0.0.0")
 WEB_PORT = int(_ENV.get("WEB_PORT", "8000"))
 
 
-# Jobs are kept until they are this many days old (by `posted`). Cleaning starts by
-# deleting older ones from jobs_raw, and jobs_clean is rebuilt from what is left.
-# Known flaw, accepted for simplicity: see TODO.md. How old a job the page shows is a
-# separate, later choice.
-MAX_AGE_KEPT_DAYS = 90
+# Jobs are kept until they are this many days old (by `posted`): just under a year.
+# Cleaning starts by deleting older ones from jobs_raw, and jobs_clean is rebuilt from
+# what is left. Known flaw, accepted for simplicity: see TODO.md.
+MAX_AGE_KEPT_DAYS = 360
 
-# Jobs older than this (by `posted`) are hidden from the page and the Excel export.
-# They stay in the database until they pass MAX_AGE_KEPT_DAYS.
-MAX_AGE_SHOWN_DAYS = 30
+# The page's settings (gear icon) are saved in the database. These are what they start
+# as, and the most each may be set to. "Days shown" can't go past MAX_AGE_KEPT_DAYS,
+# since older jobs are gone anyway.
+DEFAULT_SHOWN_DAYS = 30
+DEFAULT_PAGE_SIZE = 500
+MAX_PAGE_SIZE = 5000
 
 # A refresh of a newest-first site stops after this many jobs in a row that are
 # already saved. Lower is faster but riskier: a new job hiding below a run of saved

@@ -207,16 +207,19 @@ nav a[aria-current="page"] {
   flex: 1 1 auto; /* search runs the full width of the row */
 }
 
-/* Refresh icon button */
-.refresh {
+/* Refresh and settings icon buttons */
+.refresh,
+.gear {
   color: var(--muted);
 }
 
-.refresh:hover {
+.refresh:hover,
+.gear:hover {
   color: var(--accent);
 }
 
-.refresh svg {
+.refresh svg,
+.gear svg {
   width: 18px;
   height: 18px;
   fill: none;
@@ -857,6 +860,12 @@ tr.sub:hover {
   gap: var(--space-2);
 }
 
+.header-settings {
+  display: flex;
+  align-items: center;
+  margin-left: auto; /* far right on every tab, even when the tools beside it are empty */
+}
+
 .header-refresh:empty,
 .header-status:empty,
 .header-search:empty {
@@ -982,4 +991,55 @@ tr.sub:hover {
   font-size: 0.8rem;
   letter-spacing: 0;
   text-transform: none;
+}
+
+/* The settings pop-out window */
+.settings-dialog {
+  margin: auto;
+  padding: var(--space-4);
+  min-width: 22rem;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.settings-dialog::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+
+.settings-dialog h2 {
+  margin-top: 0;
+  font-size: 1.15rem;
+}
+
+.settings-field {
+  margin-bottom: var(--space-3);
+}
+
+.settings-field input {
+  width: 5.5rem;
+  padding: 0.25rem 0.5rem;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.settings-hint {
+  display: block;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.settings-error {
+  margin-bottom: var(--space-3);
+  color: #dc2626;
+}
+
+.settings-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
 }

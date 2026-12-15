@@ -57,3 +57,9 @@ CREATE TABLE IF NOT EXISTS filters (
 CREATE UNIQUE INDEX IF NOT EXISTS filters_once
     ON filters (applies_to, kind, lower(keyword));
 
+-- the page's settings (gear icon), one row per setting: days_shown, page_size.
+-- A setting with no row uses its default from config.py.
+CREATE TABLE IF NOT EXISTS settings (
+    key   TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);

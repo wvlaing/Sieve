@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
-import { CompaniesTab } from './components/CompaniesTab'
+import { getJSON, type Settings } from './api'
 import { FiltersTab } from './components/FiltersTab'
 import { JobsTab } from './components/JobsTab'
+import { OrgsTab } from './components/OrgsTab'
+import { SettingsButton } from './components/SettingsButton'
 
 const TABS = [
   ['jobs', 'Jobs'],
-  ['companies', 'Companies'],
+  ['orgs', 'Orgs'],
   ['filters', 'Filters'],
 ] as const
 type Tab = (typeof TABS)[number][0]
@@ -18,10 +20,15 @@ function tabFromHash(): Tab {
 function App() {
   const [tab, setTab] = useState(tabFromHash)
   const [jobsVersion, setJobsVersion] = useState(0) // bumped when filters or companies change
+  const [settings, setSettings] = useState<Settings | null>(null)
   // spots in the header that the Home tab draws its search, status and refresh into
   const [searchSlot, setSearchSlot] = useState<HTMLElement | null>(null)
   const [statusSlot, setStatusSlot] = useState<HTMLElement | null>(null)
   const [refreshSlot, setRefreshSlot] = useState<HTMLElement | null>(null)
+
+  useEffect(() => {
+    getJSON<Settings>('/api/settings').then(setSettings).catch(console.error)
+  }, [])
 
   useEffect(() => {
     const sync = () => setTab(tabFromHash())
@@ -63,18 +70,28 @@ function App() {
         <div className="header-search" ref={setSearchSlot} />
         <div className="header-status" ref={setStatusSlot} />
         <div className="header-refresh" ref={setRefreshSlot} />
+        <div className="header-settings">
+          <SettingsButton
+            settings={settings}
+            onSaved={(s) => {
+              setSettings(s)
+              setJobsVersion((v) => v + 1) // days shown changes which jobs there are
+            }}
+          />
+        </div>
       </header>
 
       <main>
         <section className="home" hidden={tab !== 'jobs'}>
           <JobsTab
             jobsVersion={jobsVersion}
+            pageSize={settings?.page_size ?? 500}
             visible={tab === 'jobs'}
             slots={{ search: searchSlot, status: statusSlot, refresh: refreshSlot }}
           />
         </section>
-        <section className="companies" hidden={tab !== 'companies'}>
-          <CompaniesTab visible={tab === 'companies'} onChanged={() => setJobsVersion((v) => v + 1)} />
+        <section className="companies" hidden={tab !== 'orgs'}>
+          <OrgsTab visible={tab === 'orgs'} onChanged={() => setJobsVersion((v) => v + 1)} />
         </section>
         <section className="filters" hidden={tab !== 'filters'}>
           <FiltersTab

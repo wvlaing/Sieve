@@ -15,6 +15,10 @@ from backend.models import CleanJob, RawJob
 from backend.utils import places
 from backend.utils.dates import days_ago
 
+# why a job is thrown out (see `explain`)
+NON_US = "non_us"
+JUNK = "junk"
+
 # --- what gets thrown out (matched against the original title) ---------------
 JUNK_TITLES = {
     "contract": r"\bcontractor\b|\bcontract\b(?!s|[\s-]+(?:manage|special|analyst|admin"
@@ -80,30 +84,33 @@ def clean_title(title: str) -> str:
 
 def clean_job(job: RawJob, org_declares: bool = False) -> CleanJob | None:
     """The cleaned job, or None to throw it out. `org_declares`: some job from this
-    company has a workplace from the ATS, see `_declaring_orgs`."""
+    company has a workplace from the ATS, see `declaring_orgs`."""
     return explain(job, org_declares)[0]
 
 
-def explain(job: RawJob, org_declares: bool = False) -> tuple[CleanJob | None, str]:
-    """clean_job, plus the reason when the job is thrown out."""
+def explain(
+    job: RawJob, org_declares: bool = False
+) -> tuple[CleanJob | None, str, str]:
+    """clean_job, plus why a thrown-out job went: (job, kind, reason). `kind` is
+    NON_US or JUNK for a thrown-out job and "" for one that stays."""
     for why, rx in _JUNK.items():
         if rx.search(job.title):
-            return None, f"title looks {why}"
+            return None, JUNK, f"title looks {why}"
 
     found = places.normalize_locations(job.locations, f"{job.title} {job.workplace}")
     in_us = [p for p in found.places if not places.is_non_us(p)]
     if found.places and not in_us:
-        return None, f"every location is outside the US: {found.places}"
+        return None, NON_US, f"every location is outside the US: {found.places}"
     confirmed_us = any(
         p.endswith(places.US) or places.is_country_wide_us(p) for p in in_us
     )
     if _ABROAD_TITLE.search(job.title) and not confirmed_us:
-        return None, "title names an Indian city and no location says US"
+        return None, NON_US, "title names an Indian city and no location says US"
 
-    return _build(job, in_us, found.workplace, org_declares), ""
+    return _build(job, in_us, found.workplace, org_declares), "", ""
 
 
-def _declaring_orgs(jobs: list[RawJob]) -> set[str]:
+def declaring_orgs(jobs: list[RawJob]) -> set[str]:
     """Companies with at least one job whose ATS data states Remote / Hybrid / Onsite.
     Only job.workplace counts here; a mode parsed out of a title or location doesn't."""
     return {job.org_name for job in jobs if places.workplace(job.workplace)}
@@ -141,7 +148,7 @@ def rebuild() -> int:
     if dropped:
         print(f"Dropped {dropped} jobs older than {config.MAX_AGE_KEPT_DAYS} days")
     raw = database.load_raw()
-    declaring = _declaring_orgs(raw)
+    declaring = declaring_orgs(raw)
     jobs = [c for job in raw if (c := clean_job(job, job.org_name in declaring))]
     database.replace_clean(jobs)
     return len(jobs)

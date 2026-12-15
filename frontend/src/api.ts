@@ -20,6 +20,14 @@ export type Status = {
   last_failed: number;
 };
 
+// The gear's settings, saved on the server. max_* are the most each may be set to.
+export type Settings = {
+  days_shown: number; // show jobs this many days old and newer
+  page_size: number; // jobs per page
+  max_days: number;
+  max_page_size: number;
+};
+
 export type FilterRow = { applies_to: string; type: string; keyword: string };
 
 export type FiltersResponse = {
@@ -28,13 +36,23 @@ export type FiltersResponse = {
   kept?: number; // only after an edit: how many jobs pass the filters now
 };
 
+// Every saved job lands in exactly one of too_old, non_us, filtered or eligible,
+// so found = too_old + non_us + filtered + eligible.
 export type Company = {
   name: string;
   ats: string;
-  total: number; // jobs saved
-  filtered: number; // jobs that pass cleanup and your filters
+  found: number; // jobs saved
+  too_old: number; // older than max_age_days
+  non_us: number; // dropped in cleanup: outside the US
+  filtered: number; // dropped in cleanup (contract, intern...) or by your filters
+  eligible: number; // what the Jobs tab can show
   enabled: boolean; // false = hidden from Home
   seconds: number | null; // how long its last pull took, null = not timed yet
+};
+
+export type CompaniesResponse = {
+  max_age_days: number; // the "+N days" column
+  companies: Company[];
 };
 
 async function request<T>(url: string, options?: RequestInit): Promise<T> {

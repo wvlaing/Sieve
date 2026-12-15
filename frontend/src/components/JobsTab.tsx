@@ -31,22 +31,8 @@ const COLUMNS: JobCol[] = [
   },
 ]
 
-// the table is paged by posted date: a page is a week of age (page 1 = last 7 days)
-const PAGE_DAYS = 7
-const PAGE_LABELS = ['Last 7 days', '8 to 14 days ago', '15 to 21 days ago', '22 to 28 days ago']
-const DAY_MS = 86_400_000
 // rows drawn at a time; more are added as you scroll (drawing thousands at once is slow)
 const ROW_STEP = 200
-
-/** Whole days between a YYYY-MM-DD date and today (local), or null if unreadable. */
-function ageInDays(posted: string): number | null {
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(posted)
-  if (!m) return null
-  const then = Date.UTC(+m[1], +m[2] - 1, +m[3])
-  const now = new Date()
-  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
-  return Math.round((today - then) / DAY_MS)
-}
 
 // a column right of Posted that holds the x buttons; it sits outside the table's outline
 // (nothing to sort or filter)
@@ -84,11 +70,12 @@ export type HeaderSlots = {
 
 type Props = {
   jobsVersion: number // bumped when an edit on another tab changes what passes
+  pageSize: number // jobs per page (the gear's setting)
   visible: boolean
   slots: HeaderSlots // spots in the page header that this tab draws into
 }
 
-export function JobsTab({ jobsVersion, visible, slots }: Props) {
+export function JobsTab({ jobsVersion, pageSize, visible, slots }: Props) {
   const { status, running, lost, finished, refresh } = usePull()
   const [jobs, setJobs] = useState<Job[]>(jobsCache ?? [])
   const [loadFailed, setLoadFailed] = useState(false)
@@ -96,7 +83,7 @@ export function JobsTab({ jobsVersion, visible, slots }: Props) {
   const [search, setSearch] = useState('')
   const [filters, setFilters] = useState<Partial<Record<JobKey, ColumnFilter>>>({})
   const [sort, setSort] = useState<Sort | null>(DEFAULT_SORT)
-  const [page, setPage] = useState(0)
+  const [pageAt, setPageAt] = useState({ key: '', page: 0 })
   const [more, setMore] = useState({ key: '', count: ROW_STEP })
   const [menu, setMenu] = useState<{ key: JobKey; top: number; left: number } | null>(null)
   const closeMenu = useCallback(() => setMenu(null), [])
@@ -126,13 +113,13 @@ export function JobsTab({ jobsVersion, visible, slots }: Props) {
   // lower-cased once per load, so typing in the search box stays quick
   const indexed = useMemo(
     () =>
-      jobs.map((job) => {
+      jobs.map((job, rank) => {
         const k = Object.fromEntries(
           COLUMNS.map((c) => [c.key, cell(job, c.key).toLowerCase()]),
         ) as Record<JobKey, string>
-        const age = ageInDays(job.posted)
-        const pageNo = age === null ? -1 : Math.max(0, Math.floor(age / PAGE_DAYS))
-        return { job, k, pageNo, all: Object.values(k).join('\n') }
+        // rank: the server sends jobs newest first (same day: first seen last), so a
+        // job's place in that list says which of two same-date jobs is newer
+        return { job, k, rank, all: Object.values(k).join('\n') }
       }),
     [jobs],
   )
@@ -150,29 +137,29 @@ export function JobsTab({ jobsVersion, visible, slots }: Props) {
     })
     const rows = indexed.filter(
       (r) =>
-        r.pageNo === page &&
         terms.every((t) => r.all.includes(t)) &&
         active.every((f) => r.k[f.key].includes(f.text) && !f.exclude.has(cell(r.job, f.key))),
     )
     if (sort) {
       const key = sort.key as JobKey
-      // Array.sort is stable, so ties keep the order the server sent
+      // Array.sort is stable, so other ties keep the order the server sent (newest
+      // first). Same date: the newer job goes first when sorting newest to oldest.
       rows.sort((a, b) => {
         const x = a.k[key]
         const y = b.k[key]
         if (!x !== !y) return x ? -1 : 1 // blanks sink, whichever way we sort
-        return x < y ? -sort.dir : x > y ? sort.dir : 0
+        if (x !== y) return x < y ? -sort.dir : sort.dir
+        return key === 'posted' ? (a.rank - b.rank) * -sort.dir : 0
       })
     }
     return rows
-  }, [indexed, filters, terms, sort, page])
+  }, [indexed, filters, terms, sort])
 
-  // rows drawn so far; a new page, sort, search or filter starts over, but a re-read
-  // of the same jobs (or hiding one row) keeps the rows already drawn
-  const viewKey = useMemo(
+  // a new sort, search, filter or page size goes back to page 1
+  const filterKey = useMemo(
     () =>
       JSON.stringify([
-        page,
+        pageSize,
         sort,
         terms,
         COLUMNS.map((c) => {
@@ -180,8 +167,19 @@ export function JobsTab({ jobsVersion, visible, slots }: Props) {
           return f ? [f.text, [...f.exclude]] : null
         }),
       ]),
-    [page, sort, terms, filters],
+    [pageSize, sort, terms, filters],
   )
+  const pageCount = Math.max(1, Math.ceil(view.length / pageSize))
+  const page = Math.min(pageAt.key === filterKey ? pageAt.page : 0, pageCount - 1)
+  const pageRows = view.slice(page * pageSize, (page + 1) * pageSize)
+  const goToPage = (n: number) => setPageAt({ key: filterKey, page: n })
+  const pageLabel = view.length
+    ? `Jobs ${fmt.format(page * pageSize + 1)} to ${fmt.format(page * pageSize + pageRows.length)} of ${fmt.format(view.length)}`
+    : 'No jobs'
+
+  // rows drawn so far; a new page, sort, search or filter starts over, but a re-read
+  // of the same jobs (or hiding one row) keeps the rows already drawn
+  const viewKey = filterKey + page
   const shown = more.key === viewKey ? more.count : ROW_STEP
   const hasFilters = terms.length > 0 || COLUMNS.some((c) => isFiltered(filters[c.key] ?? NO_FILTER))
   const menuValues = useMemo(
@@ -193,7 +191,7 @@ export function JobsTab({ jobsVersion, visible, slots }: Props) {
   function showMore(e: UIEvent) {
     const box = e.target as HTMLElement
     const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 600
-    if (nearBottom && shown < view.length) setMore({ key: viewKey, count: shown + ROW_STEP })
+    if (nearBottom && shown < pageRows.length) setMore({ key: viewKey, count: shown + ROW_STEP })
   }
 
   async function removeJob(job: Job) {
@@ -271,23 +269,23 @@ export function JobsTab({ jobsVersion, visible, slots }: Props) {
         slots.refresh &&
         createPortal(
           <>
-            <span className="head-pager" title={PAGE_LABELS[page]}>
+            <span className="head-pager" title={pageLabel}>
               <button
                 type="button"
-                aria-label="Newer jobs"
+                aria-label="Previous page"
                 disabled={page === 0}
-                onClick={() => setPage((p) => Math.max(0, p - 1))}
+                onClick={() => goToPage(page - 1)}
               >
                 {'◀'}
               </button>
               <span className="head-page-no">
-                {page + 1}/{PAGE_LABELS.length}
+                {page + 1}/{pageCount}
               </span>
               <button
                 type="button"
-                aria-label="Older jobs"
-                disabled={page === PAGE_LABELS.length - 1}
-                onClick={() => setPage((p) => Math.min(PAGE_LABELS.length - 1, p + 1))}
+                aria-label="Next page"
+                disabled={page >= pageCount - 1}
+                onClick={() => goToPage(page + 1)}
               >
                 {'▶'}
               </button>
@@ -354,8 +352,8 @@ export function JobsTab({ jobsVersion, visible, slots }: Props) {
             </>
           )}
         >
-          {view.length ? (
-            view.slice(0, shown).map(({ job }, i) => {
+          {pageRows.length ? (
+            pageRows.slice(0, shown).map(({ job }, i) => {
               const href = safeUrl(job.url)
               return (
                 <tr key={i}>
@@ -391,7 +389,7 @@ export function JobsTab({ jobsVersion, visible, slots }: Props) {
             <tr>
               <td className="empty" colSpan={COLUMNS.length}>
                 {jobs.length
-                  ? 'No rows match on this page'
+                  ? 'No jobs match'
                   : loadFailed
                     ? 'Could not load data'
                     : loaded

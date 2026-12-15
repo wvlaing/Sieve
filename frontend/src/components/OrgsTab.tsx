@@ -1,16 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { getJSON, postJSON, type Company } from '../api'
+import { getJSON, postJSON, type CompaniesResponse } from '../api'
 import { ResizableTable, type Col } from '../assets/ResizableTable'
 import { byText, fmt } from '../lib'
 
-type SortKey = 'name' | 'ats' | 'total' | 'filtered' | 'seconds'
+type SortKey = 'name' | 'ats' | 'found' | 'too_old' | 'non_us' | 'filtered' | 'eligible' | 'seconds'
 type CompanyCol = Col & { key: SortKey }
-const COLUMNS: CompanyCol[] = [
+
+// Jobs Found minus the three middle columns is Eligible jobs. The "+N days" label
+// follows MAX_AGE_SHOWN_DAYS on the server, so it is built from what the server sends.
+const columns = (maxAge: number): CompanyCol[] => [
   { key: 'name', label: 'Company', width: 320 },
   { key: 'ats', label: 'ATS', width: 180 },
-  { key: 'total', label: 'Total jobs found', width: 160 },
-  { key: 'filtered', label: 'Eligible jobs', width: 180 },
+  { key: 'found', label: 'Jobs Found', width: 130 },
+  { key: 'too_old', label: `+${maxAge} days`, width: 120 },
+  { key: 'non_us', label: 'Non U.S.', width: 110 },
+  { key: 'filtered', label: 'Filtered Out', width: 130 },
+  { key: 'eligible', label: 'Eligible jobs', width: 140 },
   { key: 'seconds', label: 'Refresh time', width: 150 },
 ]
 
@@ -26,11 +32,10 @@ type Props = {
   onChanged: () => void // the jobs on Home changed
 }
 
-export function CompaniesTab({ visible, onChanged }: Props) {
-  const [companies, setCompanies] = useState<Company[] | null>(null) // null = not loaded yet
+export function OrgsTab({ visible, onChanged }: Props) {
+  const [data, setData] = useState<CompaniesResponse | null>(null) // null = not loaded yet
   const loaded = useRef(false)
   const [loadFailed, setLoadFailed] = useState(false)
-  const [search, setSearch] = useState('')
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'name', dir: 1 })
   const [name, setName] = useState('')
   const [url, setUrl] = useState('')
@@ -42,11 +47,11 @@ export function CompaniesTab({ visible, onChanged }: Props) {
   useEffect(() => {
     if (!visible && loaded.current) return
     let stale = false
-    getJSON<Company[]>('/api/companies')
-      .then((rows) => {
+    getJSON<CompaniesResponse>('/api/companies')
+      .then((res) => {
         if (stale) return
         loaded.current = true
-        setCompanies(rows)
+        setData(res)
         setLoadFailed(false)
       })
       .catch((err) => {
@@ -66,11 +71,11 @@ export function CompaniesTab({ visible, onChanged }: Props) {
     setAdding(true)
     setResult({ text: 'Finding the ATS and pulling jobs. This can take a few minutes.', failed: false })
     try {
-      const res = await postJSON<{ message: string; companies: Company[] }>('/api/companies/add', {
+      const res = await postJSON<CompaniesResponse & { message: string }>('/api/companies/add', {
         name,
         url,
       })
-      setCompanies(res.companies)
+      setData({ max_age_days: res.max_age_days, companies: res.companies })
       setResult({ text: res.message, failed: false })
       setName('')
       setUrl('')
@@ -85,10 +90,16 @@ export function CompaniesTab({ visible, onChanged }: Props) {
   async function setEnabled(company: string, enabled: boolean) {
     // flip the switch right away; the server takes a moment to answer
     const flip = (on: boolean) =>
-      setCompanies((all) => all && all.map((c) => (c.name === company ? { ...c, enabled: on } : c)))
+      setData(
+        (d) =>
+          d && {
+            ...d,
+            companies: d.companies.map((c) => (c.name === company ? { ...c, enabled: on } : c)),
+          },
+      )
     flip(enabled)
     try {
-      await postJSON<Company[]>('/api/companies', { name: company, enabled })
+      await postJSON<CompaniesResponse>('/api/companies', { name: company, enabled })
       setResult({ text: `${company} is ${enabled ? 'on' : 'off'}.`, failed: false })
       onChanged()
     } catch (err) {
@@ -103,10 +114,9 @@ export function CompaniesTab({ visible, onChanged }: Props) {
     setSort((s) => ({ key, dir: s.key === key ? (s.dir === 1 ? -1 : 1) : first }))
   }
 
-  const term = search.trim().toLowerCase()
   const { key, dir } = sort
-  const rows = (companies ?? [])
-    .filter((c) => `${c.name} ${c.ats}`.toLowerCase().includes(term))
+  const cols = columns(data?.max_age_days ?? 30)
+  const rows = [...(data?.companies ?? [])]
     .sort((a, b) => {
       const order =
         key === 'name' || key === 'ats'
@@ -118,7 +128,7 @@ export function CompaniesTab({ visible, onChanged }: Props) {
   return (
     <>
       <form className="add-form" onSubmit={add}>
-        <h2>Add new company</h2>
+        <h2>Add new</h2>
         <div className="fields">
           <label>
             Company name
@@ -137,20 +147,9 @@ export function CompaniesTab({ visible, onChanged }: Props) {
         {result.text}
       </p>
 
-      <div className="toolbar">
-        <input
-          type="search"
-          placeholder="Search companies"
-          aria-label="Search companies"
-          autoComplete="off"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-      </div>
-
       <ResizableTable
         name="companies"
-        columns={COLUMNS}
+        columns={cols}
         headProps={(c) => ({
           'aria-sort': sort.key === c.key ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none',
         })}
@@ -180,17 +179,20 @@ export function CompaniesTab({ visible, onChanged }: Props) {
                 </div>
               </td>
               <td>{c.ats}</td>
-              <td className="center">{fmt.format(c.total)}</td>
+              <td className="center">{fmt.format(c.found)}</td>
+              <td className="center">{fmt.format(c.too_old)}</td>
+              <td className="center">{fmt.format(c.non_us)}</td>
               <td className="center">{fmt.format(c.filtered)}</td>
+              <td className="center">{fmt.format(c.eligible)}</td>
               <td className="center">{duration(c.seconds)}</td>
             </tr>
           ))
         ) : (
           <tr>
-            <td className="empty" colSpan={COLUMNS.length}>
+            <td className="empty" colSpan={cols.length}>
               {loadFailed
                 ? 'Could not load companies'
-                : companies === null
+                : data === null
                   ? 'Loading companies...'
                   : 'No companies'}
             </td>

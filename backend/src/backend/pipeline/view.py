@@ -5,12 +5,14 @@ Each has an `applies_to`: '' for every company, or one org's name. A company's o
 filters add to the ones for every company.
 """
 
+from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from backend import config, database
-from backend.models import CleanJob
-from backend.utils.dates import today
+from backend import database
+from backend.models import CleanJob, RawJob
+from backend.pipeline import clean, settings
+from backend.utils.dates import to_eastern, to_utc, today
 
 ALL = "All Companies"  # what the page calls the filters for every company
 KINDS = ("title", "exact", "location")  # also the order the page lists them in
@@ -91,14 +93,67 @@ def load_view(include_hidden: bool = False) -> list[CleanJob]:
         if include_hidden
         else {o["name"] for o in database.load_orgs() if not o["enabled"]}
     )
+    max_age = settings.days_shown()
     kept = [
         j
         for j in database.load_clean()
-        if j.org_name not in hidden
-        and passes(j, filters.for_org(j.org_name), config.MAX_AGE_SHOWN_DAYS)
+        if j.org_name not in hidden and passes(j, filters.for_org(j.org_name), max_age)
     ]
-    kept.sort(key=lambda j: (j.posted, j.seen), reverse=True)
+    # Newest first. Jobs posted on the same day (the page only shows the day) go by
+    # when we first saw them, then by the exact posted time. The ids at the end only
+    # make the order the same on every load, so pages don't shuffle.
+    kept.sort(
+        key=lambda j: (j.posted.date(), j.seen, j.posted, j.org_name, j.role_id),
+        reverse=True,
+    )
     return kept
+
+
+@dataclass(slots=True)
+class Tally:
+    """Where one company's saved jobs went. The four parts add up to `found`."""
+
+    found: int = 0  # every job in jobs_raw
+    too_old: int = 0  # posted more than the "days shown" setting ago
+    non_us: int = 0  # cleanup: every location (or the title) is outside the US
+    filtered: int = 0  # cleanup's junk titles (contract, intern...) plus your filters
+    eligible: int = 0  # what the Jobs tab can show
+
+
+def tally_by_org() -> dict[str, Tally]:
+    """Run every saved job through the same steps as the Jobs tab and count where it
+    stops. A job is counted once, at the first step that removes it, in this order:
+    too old, outside the US, filtered out. So the columns add up."""
+    raw = database.load_raw()
+    declaring = clean.declaring_orgs(raw)
+    filters = load_filters()
+    max_age = settings.days_shown()
+    tallies: defaultdict[str, Tally] = defaultdict(Tally)
+    for job in raw:
+        t = tallies[job.org_name]
+        t.found += 1
+        if _raw_age_days(job) > max_age:
+            t.too_old += 1
+            continue
+        cleaned, kind, _ = clean.explain(job, job.org_name in declaring)
+        if cleaned is None:
+            if kind == clean.NON_US:
+                t.non_us += 1
+            else:
+                t.filtered += 1
+            continue
+        cleaned.original_title = job.title  # as load_clean sets it
+        if passes(cleaned, filters.for_org(job.org_name), max_age):
+            t.eligible += 1
+        else:
+            t.filtered += 1
+    return tallies
+
+
+def _raw_age_days(job: RawJob) -> int:
+    """Same count as `age_days`, for a job that has not been cleaned."""
+    assert job.posted is not None  # jobs from jobs_raw always have a posted time
+    return (today() - to_eastern(to_utc(job.posted)).date()).days
 
 
 def filter_rows(org_names: Iterable[str]) -> dict[str, object]:

@@ -1,36 +1,22 @@
-To do:
-
-db connect
-models -> raw
-ensure db
-ensure table
-save raw
-load raw
-add companies
-
-
-
-
-
 # To do later
 
 ## 1. Known flaw (accepted for simplicity): a dropped job can come back
 
-Cleaning starts by deleting jobs older than `MAX_AGE_KEPT_DAYS` (90, in `config.py`)
+Cleaning starts by deleting jobs older than `MAX_AGE_KEPT_DAYS` (360, in `config.py`)
 from `jobs_raw`; `jobs_clean` is rebuilt from what is left. Nothing remembers a
 dropped job.
 
-So if a job was 89 days old, gets dropped at 90, and its board then refreshes it and
+So if a job was 359 days old, gets dropped at 360, and its board then refreshes it and
 resets its date, the next pull sees it as brand new and saves it again. It is
 technically old, but that is fine for now.
 
 Side effects of the same thing:
 
 - A site that gives no date: `posted` is set to the day we first saw the job. If the
-  job is still listed after 90 days it is dropped, saved again on the next pull with a
-  fresh date, and lives another 90 days. This repeats for as long as the board lists it.
+  job is still listed after 360 days it is dropped, saved again on the next pull with a
+  fresh date, and lives another 360 days. This repeats for as long as the board lists it.
 - A site that returns everything on every pull (Ashby) also returns jobs that are
-  already over 90 days old. They are saved, then dropped in the same run's cleaning.
+  already over 360 days old. They are saved, then dropped in the same run's cleaning.
   The pull's "new" count includes them, so it reads high.
 
 If it ever matters: remember dropped ids in a table, and skip them when saving (the
@@ -53,3 +39,12 @@ old `jobs_pruned` table did this).
 - `cli.py` is empty.
 - Only the Ashby and Apple adapters exist. Orgs with any other `ats` are skipped with
   a message.
+
+
+
+
+
+
+
+## Please note the following
+**Apple** assumes job is hybrid (I have a friend there she said it's 3/2 hybrid)
