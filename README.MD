@@ -1,50 +1,40 @@
-# To do later
+# To Do:
 
-## 1. Known flaw (accepted for simplicity): a dropped job can come back
+- **CLI:** Unify `work_mode` and `workplace`.
+- **ATS integrations:** Add support for additional ATS platforms.
+- **Workplace detection:** Improve consistency and coverage.
+- **Salary extraction:** Investigate ways to capture salary information.
 
-Cleaning starts by deleting jobs older than `MAX_AGE_KEPT_DAYS` (360, in `config.py`)
-from `jobs_raw`; `jobs_clean` is rebuilt from what is left. Nothing remembers a
-dropped job.
+---
 
-So if a job was 359 days old, gets dropped at 360, and its board then refreshes it and
-resets its date, the next pull sees it as brand new and saves it again. It is
-technically old, but that is fine for now.
+# Notes & Limitations
+---
+### Known Assumptions
 
-Side effects of the same thing:
+- **Apple:** Assumed to be hybrid based on firsthand information from an Apple employee. Apple does not consistently advertise work arrangements.
 
-- A site that gives no date: `posted` is set to the day we first saw the job. If the
-  job is still listed after 360 days it is dropped, saved again on the next pull with a
-  fresh date, and lives another 360 days. This repeats for as long as the board lists it.
-- A site that returns everything on every pull (Ashby) also returns jobs that are
-  already over 360 days old. They are saved, then dropped in the same run's cleaning.
-  The pull's "new" count includes them, so it reads high.
+### Edge Cases
+---
+#### 1. Expired jobs can return and be classified as new
 
-If it ever matters: remember dropped ids in a table, and skip them when saving (the
-old `jobs_pruned` table did this).
+[Your existing explanation]
 
-## 2. Later, not now
+**1. Expired jobs can return and be classified as new**
 
-- Cleaning CLI and workplace considerations.
-  - `utils/places.py` still calls the work-style field `work_mode` (the rest of the
-    program says `workplace`).
-  - `workplace` is currently worked out from the title, the locations and whatever the
-    adapter passes in. Not decided how Onsite / Remote / Hybrid should be handled.
-- Salary.
-- The full job posting (description).
+Cleaning deletes jobs older than `MAX_AGE_KEPT_DAYS` (defined in `config.py`) from `jobs_raw`, which is used to build `jobs_clean`. Once deleted, there is no record that the job previously existed.
 
-## Small leftovers
+The job's unique identifier (effectively its primary key) is `(org_name, role_id)`, as defined in `tables.sql`. Once that record is deleted, the job can be saved again if the job board renews, modifies, or updates its posting date.
 
-- A database made before this change still has an unused `jobs_pruned` table:
-  `DROP TABLE IF EXISTS jobs_pruned;`
-- `cli.py` is empty.
-- Only the Ashby and Apple adapters exist. Orgs with any other `ats` are skipped with
-  a message.
+**Related side effects:**
 
+- **Boards that provide no posted date:** `posted` defaults to the date first seen. If the job remains listed after 360 days, it is deleted and then saved again on the next pull with a fresh date, effectively resetting its retention period. This can repeat indefinitely.
+- **Boards that return all listings (e.g., Ashby):** Jobs older than 360 days are still returned, saved, and then deleted during the same cleaning run. They are included in the pull's "new" count, inflating it.
 
+**Why this is intentional:**
 
+This is a deliberate simplicity trade-off:
+- It avoids maintaining a separate record of every previously pruned job.
+- It allows evergreen postings (e.g., high-turnover or continuously hiring positions) to reappear rather than being permanently excluded.
+- It avoids theoretically unbounded storage growth from retaining every deleted job identifier.
 
-
-
-
-## Please note the following
-**Apple** assumes job is hybrid (I have a friend there she said it's 3/2 hybrid)
+If this behavior ever becomes problematic, a separate table could track pruned job IDs and prevent them from being saved again, similar to the former `jobs_pruned` table.
