@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { getJSON, type Settings } from './api'
-import { FiltersTab } from './components/FiltersTab'
-import { JobsTab } from './components/JobsTab'
-import { OrgsTab } from './components/OrgsTab'
+import { FiltersTab } from './tabs/FiltersTab'
+import { JobsTab } from './tabs/JobsTab'
+import { OrgsTab } from './tabs/OrgsTab'
 import { SettingsButton } from './components/SettingsButton'
 
 const TABS = [

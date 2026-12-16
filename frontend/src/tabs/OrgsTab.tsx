@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { getJSON, postJSON, type CompaniesResponse } from '../api'
-import { ResizableTable, type Col } from '../assets/ResizableTable'
+import { ResizableTable, type Col } from '../components/ResizableTable'
 import { byText, fmt } from '../lib'
 
 type SortKey = 'name' | 'ats' | 'found' | 'too_old' | 'non_us' | 'filtered' | 'eligible' | 'seconds'

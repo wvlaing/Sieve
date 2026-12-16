@@ -2,7 +2,7 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { getJSON, postJSON, type FilterRow, type FiltersResponse } from '../api'
-import { ResizableTable, type Col } from '../assets/ResizableTable'
+import { ResizableTable, type Col } from '../components/ResizableTable'
 import { byText, fmt } from '../lib'
 import type { HeaderSlots } from './JobsTab'
 

@@ -2,8 +2,8 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'rea
 import type { UIEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { getJSON, postJSON, type Job } from '../api'
-import { HeaderMenu, type ColumnFilter, type Sort } from '../assets/HeaderMenu'
-import { ResizableTable, type Col } from '../assets/ResizableTable'
+import { HeaderMenu, type ColumnFilter, type Sort } from '../components/HeaderMenu'
+import { ResizableTable, type Col } from '../components/ResizableTable'
 import { fmt, safeUrl } from '../lib'
 import { usePull } from '../usePull'
 
