@@ -3,8 +3,12 @@
 from urllib.parse import urlparse
 
 from backend import database
+from backend.adapters._base import board_name
 from backend.models import Org
 from backend.pipeline.detect import detect
+
+# ATSs whose address must end with the company's name, like .../ramp
+TOKEN_BASED = {"ashby", "greenhouse"}
 
 
 class AddError(ValueError):
@@ -17,11 +21,14 @@ def add(name: str, url: str) -> str:
     name, url = name.strip(), url.strip()
     if not name:
         raise AddError("Name is empty")
-    if not (found := detect(url)):
+    if not (found := detect(url, name)):
         raise AddError(f"Don't know how to read {urlparse(url).hostname or url!r} yet")
     ats, url = found
-    if ats == "ashby" and not urlparse(url).path.strip("/"):
-        raise AddError("An Ashby address ends with the company, like .../ramp")
+    if ats in TOKEN_BASED:
+        try:
+            board_name(url, ats)
+        except ValueError as e:
+            raise AddError(str(e)) from e
     if name.casefold() in {o["name"].casefold() for o in database.load_orgs()}:
         raise AddError(f"{name} is already there")
     database.add_org(Org(name=name, ats=ats, uri=url, enabled=True))

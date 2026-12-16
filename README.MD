@@ -2,8 +2,10 @@
 
 - **CLI:** Unify `work_mode` and `workplace`.
 - **ATS integrations:** Add support for additional ATS platforms.
-- **Workplace detection:** Improve consistency and coverage.
+- **Workplace detection:** Improve consistency and coverage. (only specifying us = *remote*?)
 - **Salary extraction:** Investigate ways to capture salary information.
+- **Duplicates:** De-duplicate postings [same diff location same title]
+- **Simplify:** Simplify postings with several locations (keep desired locations only)
 
 ---
 
