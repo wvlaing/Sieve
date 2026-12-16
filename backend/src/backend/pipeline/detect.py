@@ -3,11 +3,12 @@ from urllib.parse import urlparse
 
 import httpx
 
-# What to save for each ATS, followed by the board name (Apple: the whole link).
+# What to save for each ATS, followed by the board name (Apple and Workday: the whole link).
 BOARDS = {
     "greenhouse": "https://boards.greenhouse.io/",
     "ashby": "https://jobs.ashbyhq.com/",
     "lever": "https://jobs.lever.co/",
+    "workday": "",
     "apple": "",
 }
 
@@ -20,6 +21,11 @@ PATTERNS = [
     ("ashby", r"api\.ashbyhq\.com/posting-api/job-board/([\w.%-]+)"),
     ("lever", r"jobs\.lever\.co/([\w.%-]+)"),
     ("lever", r"api\.lever\.co/v0/postings/([\w.%-]+)"),
+    ("workday", r"(https?://[\w-]+\.wd\d+\.myworkdayjobs\.com/wday/cxs/[\w-]+/[\w-]+)"),
+    (
+        "workday",
+        r"(https?://[\w-]+\.wd\d+\.myworkdayjobs\.com/(?:[a-z]{2}(?:-[A-Z]{2})?/)?[\w-]+)",
+    ),
     ("apple", r"(https?://jobs\.apple\.com[^\s\"'<>]*)"),
 ]
 
