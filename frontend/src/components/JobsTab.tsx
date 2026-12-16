@@ -199,7 +199,7 @@ export function JobsTab({ jobsVersion, pageSize, visible, slots }: Props) {
       await postJSON('/api/filters', {
         action: 'add',
         applies_to: job.company,
-        type: 'exact',
+        type: 'title',
         keyword: job.title,
       })
       // hide it now; the re-read below confirms it

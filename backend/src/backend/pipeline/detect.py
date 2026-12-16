@@ -7,6 +7,7 @@ import httpx
 BOARDS = {
     "greenhouse": "https://boards.greenhouse.io/",
     "ashby": "https://jobs.ashbyhq.com/",
+    "lever": "https://jobs.lever.co/",
     "apple": "",
 }
 
@@ -17,6 +18,8 @@ PATTERNS = [
     ("greenhouse", r"boards\.greenhouse\.io/(?!embed\b)([\w-]+)"),
     ("ashby", r"jobs\.ashbyhq\.com/([\w.%-]+)"),
     ("ashby", r"api\.ashbyhq\.com/posting-api/job-board/([\w.%-]+)"),
+    ("lever", r"jobs\.lever\.co/([\w.%-]+)"),
+    ("lever", r"api\.lever\.co/v0/postings/([\w.%-]+)"),
     ("apple", r"(https?://jobs\.apple\.com[^\s\"'<>]*)"),
 ]
 
@@ -24,9 +27,10 @@ PATTERNS = [
 APIS = {
     "greenhouse": "https://boards-api.greenhouse.io/v1/boards/{}/jobs",
     "ashby": "https://api.ashbyhq.com/posting-api/job-board/{}",
+    "lever": "https://api.lever.co/v0/postings/{}",
 }
 
-# A Greenhouse (digits) or Ashby (uuid) job id.
+# A Greenhouse (digits) or Ashby / Lever (uuid) job id.
 _JOB_ID = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}|\d{6,}")
 _LEGAL = {"inc", "llc", "ltd", "corp", "corporation", "co", "company", "gmbh", "plc"}
 
@@ -62,7 +66,9 @@ def _guess(url: str, name: str) -> tuple[str, str] | None:
         for ats, api in APIS.items():
             try:
                 r = httpx.get(api.format(token), timeout=15)
-                jobs = r.json()["jobs"] if r.status_code == 200 else []
+                data = r.json() if r.status_code == 200 else []
+                # Lever answers with a bare list, the others with {"jobs": [...]}
+                jobs = data if isinstance(data, list) else data["jobs"]
             except httpx.HTTPError, ValueError, KeyError:
                 continue
             if not jobs:

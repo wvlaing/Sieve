@@ -8,7 +8,7 @@ from backend.models import Org
 from backend.pipeline.detect import detect
 
 # ATSs whose address must end with the company's name, like .../ramp
-TOKEN_BASED = {"ashby", "greenhouse"}
+TOKEN_BASED = {"ashby", "greenhouse", "lever"}
 
 
 class AddError(ValueError):

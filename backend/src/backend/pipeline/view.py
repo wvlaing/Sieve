@@ -81,8 +81,11 @@ def passes(job: CleanJob, rules: Rules, max_age_days: int) -> bool:
     if {_norm(job.title), _norm(job.original_title)} & rules.titles:
         return False
     # the original title, so a filter like "(Hybrid)" still works after tidying
-    title = (job.original_title or job.title).casefold()
-    return not any(word in title for word in rules.words)
+    titles = (
+        (job.original_title or job.title).casefold(),
+        job.title.casefold(),  # the page's X button saves this tidied form
+    )
+    return not any(word in t for word in rules.words for t in titles)
 
 
 def load_view(include_hidden: bool = False) -> list[CleanJob]:
