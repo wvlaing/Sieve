@@ -122,6 +122,10 @@ def _build(
     # ATS data first, then what the title/locations say. A job with neither is "Omitted"
     # if its company states it on other jobs (so we know it matters), else left blank.
     mode = places.workplace(job.workplace) or found_mode
+    mode = places.workplace(job.workplace) or found_mode
+    # "US" / "United States" and nothing more specific counts as remote
+    if not mode and in_us and all(places.is_country_wide_us(p) for p in in_us):
+        mode = "Remote"
     if not mode and org_declares:
         mode = places.OMITTED
     return CleanJob(

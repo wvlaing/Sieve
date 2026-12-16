@@ -13,6 +13,8 @@
 ---
 ### Known Assumptions
 
+- **United States without a specified office:** Assumed to be remote, as U.S. requirement but no further details is very likely to indicate this.
+
 - **Apple:** Assumed to be hybrid based on firsthand information from an Apple employee. Apple does not consistently advertise work arrangements.
 
 ### Edge Cases
