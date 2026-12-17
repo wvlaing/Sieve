@@ -5,18 +5,25 @@ import httpx
 
 from backend.adapters import oracle
 
-# What to save for each ATS, followed by the board name (Apple, Oracle and Workday: the whole link).
+# What to save for each ATS, followed by the board name (Apple, Oracle, Phenom and Workday: the whole link).
 BOARDS = {
     "greenhouse": "https://boards.greenhouse.io/",
     "ashby": "https://jobs.ashbyhq.com/",
     "lever": "https://jobs.lever.co/",
     "workday": "",
     "oracle": "",
+    "phenom": "",
     "apple": "",
 }
 
 # Looked for in the url, then in the page. Group 1 is what goes after BOARDS.
 PATTERNS = [
+    # first, because these pages also hold Workday apply links; only kept if the
+    # page really is Phenom's (see _is_phenom)
+    (
+        "phenom",
+        r"(https?://[\w.-]+/[a-z]{2,6}/[a-z]{2})/(?:search-results|job/)",
+    ),
     ("greenhouse", r"greenhouse\.io/embed/[^\s\"'<>]*?[?&;]for=([\w-]+)"),
     ("greenhouse", r"boards-api\.greenhouse\.io/v1/boards/([\w-]+)"),
     ("greenhouse", r"boards\.greenhouse\.io/(?!embed\b)([\w-]+)"),
@@ -62,6 +69,15 @@ def _is_oracle(url: str) -> bool:
         return False
 
 
+def _is_phenom(url: str) -> bool:
+    """Does this search page carry Phenom's settings?"""
+    try:
+        page = httpx.get(url, follow_redirects=True, timeout=15)
+    except httpx.HTTPError:
+        return False
+    return "phApp.sessionParams" in page.text
+
+
 def _find(text: str) -> tuple[str, str] | None:
     for ats, pattern in PATTERNS:
         if m := re.search(pattern, text):
@@ -69,6 +85,10 @@ def _find(text: str) -> tuple[str, str] | None:
             if ats == "oracle":
                 found += "/jobs"  # whatever followed the site is dropped
                 if not _is_oracle(found):
+                    continue
+            if ats == "phenom":
+                found += "/search-results"
+                if not _is_phenom(found):
                     continue
             return ats, found
     return None
