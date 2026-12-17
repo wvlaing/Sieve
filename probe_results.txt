@@ -1,0 +1,245 @@
+
+===== PAGE https://jobs.akamai.com/en/sites/CX_1/jobs
+  headers=none http2=False
+    403 HTTP/1.1 401 chars
+    body: <HTML><HEAD> <TITLE>Access Denied</TITLE> </HEAD><BODY> <H1>Access Denied</H1> You don't have permission to access "http&#58;&#47;&#47;jobs&#46;akamai
+  headers=none http2=True
+    403 HTTP/1.1 401 chars
+    body: <HTML><HEAD> <TITLE>Access Denied</TITLE> </HEAD><BODY> <H1>Access Denied</H1> You don't have permission to access "http&#58;&#47;&#47;jobs&#46;akamai
+  headers=simple http2=False
+    403 HTTP/1.1 401 chars
+    body: <HTML><HEAD> <TITLE>Access Denied</TITLE> </HEAD><BODY> <H1>Access Denied</H1> You don't have permission to access "http&#58;&#47;&#47;jobs&#46;akamai
+  headers=simple http2=True
+    403 HTTP/1.1 401 chars
+    body: <HTML><HEAD> <TITLE>Access Denied</TITLE> </HEAD><BODY> <H1>Access Denied</H1> You don't have permission to access "http&#58;&#47;&#47;jobs&#46;akamai
+  headers=browser http2=False
+    403 HTTP/1.1 401 chars
+    body: <HTML><HEAD> <TITLE>Access Denied</TITLE> </HEAD><BODY> <H1>Access Denied</H1> You don't have permission to access "http&#58;&#47;&#47;jobs&#46;akamai
+  headers=browser http2=True
+    403 HTTP/1.1 401 chars
+    body: <HTML><HEAD> <TITLE>Access Denied</TITLE> </HEAD><BODY> <H1>Access Denied</H1> You don't have permission to access "http&#58;&#47;&#47;jobs&#46;akamai
+  headers=navigate http2=False
+    200 HTTP/1.1 11097 chars
+    oracle hosts: ['https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com']
+    ['data-apibaseurl="https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com:443"', 'data-sitenumber="CX_1"']
+  headers=navigate http2=True
+    200 HTTP/1.1 11097 chars
+    oracle hosts: ['https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com']
+    ['data-apibaseurl="https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com:443"', 'data-sitenumber="CX_1"']
+
+===== PAGE https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/jobs
+  headers=none http2=False
+    200 HTTP/1.1 10543 chars
+    oracle hosts: ['https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com']
+    ['data-apibaseurl="https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com:443"', 'data-sitenumber="CX_1"']
+  headers=none http2=True
+    200 HTTP/2 10543 chars
+    oracle hosts: ['https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com']
+    ['data-apibaseurl="https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com:443"', 'data-sitenumber="CX_1"']
+  headers=simple http2=False
+    200 HTTP/1.1 10543 chars
+    oracle hosts: ['https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com']
+    ['data-apibaseurl="https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com:443"', 'data-sitenumber="CX_1"']
+  headers=simple http2=True
+    200 HTTP/2 10543 chars
+    oracle hosts: ['https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com']
+    ['data-apibaseurl="https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com:443"', 'data-sitenumber="CX_1"']
+  headers=browser http2=False
+    200 HTTP/1.1 10543 chars
+    oracle hosts: ['https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com']
+    ['data-apibaseurl="https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com:443"', 'data-sitenumber="CX_1"']
+  headers=browser http2=True
+    200 HTTP/2 10543 chars
+    oracle hosts: ['https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com']
+    ['data-apibaseurl="https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com:443"', 'data-sitenumber="CX_1"']
+  headers=navigate http2=False
+    200 HTTP/1.1 10543 chars
+    oracle hosts: ['https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com']
+    ['data-apibaseurl="https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com:443"', 'data-sitenumber="CX_1"']
+  headers=navigate http2=True
+    200 HTTP/2 10543 chars
+    oracle hosts: ['https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com']
+    ['data-apibaseurl="https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com:443"', 'data-sitenumber="CX_1"']
+
+===== API redirect check on https://jobs.akamai.com
+    403 HTTP/1.1 439 chars
+
+===== API https://jobs.akamai.com site=CX_1
+  headers=none http2=False
+    finder=limit=1
+    403 HTTP/1.1 439 chars
+    body: <HTML><HEAD> <TITLE>Access Denied</TITLE> </HEAD><BODY> <H1>Access Denied</H1> You don't have permission to access "http&#58;&#47;&#47;jobs&#46;akamai
+    finder=limit=3,offset=0,lastSelectedFacet=POSTING_DATES,selectedPostingDatesFacet=7,sortBy=POSTING_DATES_DESC
+    403 HTTP/1.1 439 chars
+    body: <HTML><HEAD> <TITLE>Access Denied</TITLE> </HEAD><BODY> <H1>Access Denied</H1> You don't have permission to access "http&#58;&#47;&#47;jobs&#46;akamai
+    finder=facetsList=LOCATIONS,limit=1
+    403 HTTP/1.1 439 chars
+    body: <HTML><HEAD> <TITLE>Access Denied</TITLE> </HEAD><BODY> <H1>Access Denied</H1> You don't have permission to access "http&#58;&#47;&#47;jobs&#46;akamai
+    United States facet id: None
+  headers=none http2=True
+    finder=limit=1
+    403 HTTP/1.1 439 chars
+    body: <HTML><HEAD> <TITLE>Access Denied</TITLE> </HEAD><BODY> <H1>Access Denied</H1> You don't have permission to access "http&#58;&#47;&#47;jobs&#46;akamai
+    finder=limit=3,offset=0,lastSelectedFacet=POSTING_DATES,selectedPostingDatesFacet=7,sortBy=POSTING_DATES_DESC
+    403 HTTP/1.1 439 chars
+    body: <HTML><HEAD> <TITLE>Access Denied</TITLE> </HEAD><BODY> <H1>Access Denied</H1> You don't have permission to access "http&#58;&#47;&#47;jobs&#46;akamai
+    finder=facetsList=LOCATIONS,limit=1
+    403 HTTP/1.1 439 chars
+    body: <HTML><HEAD> <TITLE>Access Denied</TITLE> </HEAD><BODY> <H1>Access Denied</H1> You don't have permission to access "http&#58;&#47;&#47;jobs&#46;akamai
+    United States facet id: None
+  headers=simple http2=False
+    finder=limit=1
+    403 HTTP/1.1 439 chars
+    body: <HTML><HEAD> <TITLE>Access Denied</TITLE> </HEAD><BODY> <H1>Access Denied</H1> You don't have permission to access "http&#58;&#47;&#47;jobs&#46;akamai
+    finder=limit=3,offset=0,lastSelectedFacet=POSTING_DATES,selectedPostingDatesFacet=7,sortBy=POSTING_DATES_DESC
+    403 HTTP/1.1 439 chars
+    body: <HTML><HEAD> <TITLE>Access Denied</TITLE> </HEAD><BODY> <H1>Access Denied</H1> You don't have permission to access "http&#58;&#47;&#47;jobs&#46;akamai
+    finder=facetsList=LOCATIONS,limit=1
+    403 HTTP/1.1 439 chars
+    body: <HTML><HEAD> <TITLE>Access Denied</TITLE> </HEAD><BODY> <H1>Access Denied</H1> You don't have permission to access "http&#58;&#47;&#47;jobs&#46;akamai
+    United States facet id: None
+  headers=simple http2=True
+    finder=limit=1
+    403 HTTP/1.1 439 chars
+    body: <HTML><HEAD> <TITLE>Access Denied</TITLE> </HEAD><BODY> <H1>Access Denied</H1> You don't have permission to access "http&#58;&#47;&#47;jobs&#46;akamai
+    finder=limit=3,offset=0,lastSelectedFacet=POSTING_DATES,selectedPostingDatesFacet=7,sortBy=POSTING_DATES_DESC
+    403 HTTP/1.1 439 chars
+    body: <HTML><HEAD> <TITLE>Access Denied</TITLE> </HEAD><BODY> <H1>Access Denied</H1> You don't have permission to access "http&#58;&#47;&#47;jobs&#46;akamai
+    finder=facetsList=LOCATIONS,limit=1
+    403 HTTP/1.1 439 chars
+    body: <HTML><HEAD> <TITLE>Access Denied</TITLE> </HEAD><BODY> <H1>Access Denied</H1> You don't have permission to access "http&#58;&#47;&#47;jobs&#46;akamai
+    United States facet id: None
+  headers=browser http2=False
+    finder=limit=1
+    403 HTTP/1.1 439 chars
+    body: <HTML><HEAD> <TITLE>Access Denied</TITLE> </HEAD><BODY> <H1>Access Denied</H1> You don't have permission to access "http&#58;&#47;&#47;jobs&#46;akamai
+    finder=limit=3,offset=0,lastSelectedFacet=POSTING_DATES,selectedPostingDatesFacet=7,sortBy=POSTING_DATES_DESC
+    403 HTTP/1.1 439 chars
+    body: <HTML><HEAD> <TITLE>Access Denied</TITLE> </HEAD><BODY> <H1>Access Denied</H1> You don't have permission to access "http&#58;&#47;&#47;jobs&#46;akamai
+    finder=facetsList=LOCATIONS,limit=1
+    403 HTTP/1.1 439 chars
+    body: <HTML><HEAD> <TITLE>Access Denied</TITLE> </HEAD><BODY> <H1>Access Denied</H1> You don't have permission to access "http&#58;&#47;&#47;jobs&#46;akamai
+    United States facet id: None
+  headers=browser http2=True
+    finder=limit=1
+    403 HTTP/1.1 439 chars
+    body: <HTML><HEAD> <TITLE>Access Denied</TITLE> </HEAD><BODY> <H1>Access Denied</H1> You don't have permission to access "http&#58;&#47;&#47;jobs&#46;akamai
+    finder=limit=3,offset=0,lastSelectedFacet=POSTING_DATES,selectedPostingDatesFacet=7,sortBy=POSTING_DATES_DESC
+    403 HTTP/1.1 439 chars
+    body: <HTML><HEAD> <TITLE>Access Denied</TITLE> </HEAD><BODY> <H1>Access Denied</H1> You don't have permission to access "http&#58;&#47;&#47;jobs&#46;akamai
+    finder=facetsList=LOCATIONS,limit=1
+    403 HTTP/1.1 439 chars
+    body: <HTML><HEAD> <TITLE>Access Denied</TITLE> </HEAD><BODY> <H1>Access Denied</H1> You don't have permission to access "http&#58;&#47;&#47;jobs&#46;akamai
+    United States facet id: None
+
+===== API https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com site=CX_1
+  headers=none http2=False
+    finder=limit=1
+    200 HTTP/1.1 9360 chars
+    oracle hosts: ['https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com']
+    total=330 returned=1 first=Software Engineer | 2026-12-15
+    finder=limit=3,offset=0,lastSelectedFacet=POSTING_DATES,selectedPostingDatesFacet=7,sortBy=POSTING_DATES_DESC
+    200 HTTP/1.1 12854 chars
+    oracle hosts: ['https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com']
+    total=51 returned=3 first=Senior Software Development Engineer in Test II - Linux Performance | 2026-12-17
+    finder=facetsList=LOCATIONS,limit=1
+    200 HTTP/1.1 5489 chars
+    oracle hosts: ['https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com']
+    total=330 returned=1 first=Software Engineer | 2026-12-15
+    United States facet id: 300000000469666
+    finder=limit=3,offset=0,lastSelectedFacet=POSTING_DATES,selectedPostingDatesFacet=7,sortBy=POSTING_DATES_DESC,selectedLocationsFacet=300000000469666
+    200 HTTP/1.1 11441 chars
+    oracle hosts: ['https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com']
+    total=19 returned=3 first=Senior Software Development Engineer in Test II - Linux Performance | 2026-12-17
+  headers=none http2=True
+    finder=limit=1
+    200 HTTP/2 9360 chars
+    oracle hosts: ['https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com']
+    total=330 returned=1 first=Software Engineer | 2026-12-15
+    finder=limit=3,offset=0,lastSelectedFacet=POSTING_DATES,selectedPostingDatesFacet=7,sortBy=POSTING_DATES_DESC
+    200 HTTP/2 12854 chars
+    oracle hosts: ['https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com']
+    total=51 returned=3 first=Senior Software Development Engineer in Test II - Linux Performance | 2026-12-17
+    finder=facetsList=LOCATIONS,limit=1
+    200 HTTP/2 5489 chars
+    oracle hosts: ['https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com']
+    total=330 returned=1 first=Software Engineer | 2026-12-15
+    United States facet id: 300000000469666
+    finder=limit=3,offset=0,lastSelectedFacet=POSTING_DATES,selectedPostingDatesFacet=7,sortBy=POSTING_DATES_DESC,selectedLocationsFacet=300000000469666
+    200 HTTP/2 11441 chars
+    oracle hosts: ['https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com']
+    total=19 returned=3 first=Senior Software Development Engineer in Test II - Linux Performance | 2026-12-17
+  headers=simple http2=False
+    finder=limit=1
+    200 HTTP/1.1 9360 chars
+    oracle hosts: ['https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com']
+    total=330 returned=1 first=Software Engineer | 2026-12-15
+    finder=limit=3,offset=0,lastSelectedFacet=POSTING_DATES,selectedPostingDatesFacet=7,sortBy=POSTING_DATES_DESC
+    200 HTTP/1.1 12854 chars
+    oracle hosts: ['https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com']
+    total=51 returned=3 first=Senior Software Development Engineer in Test II - Linux Performance | 2026-12-17
+    finder=facetsList=LOCATIONS,limit=1
+    200 HTTP/1.1 5489 chars
+    oracle hosts: ['https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com']
+    total=330 returned=1 first=Software Engineer | 2026-12-15
+    United States facet id: 300000000469666
+    finder=limit=3,offset=0,lastSelectedFacet=POSTING_DATES,selectedPostingDatesFacet=7,sortBy=POSTING_DATES_DESC,selectedLocationsFacet=300000000469666
+    200 HTTP/1.1 11441 chars
+    oracle hosts: ['https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com']
+    total=19 returned=3 first=Senior Software Development Engineer in Test II - Linux Performance | 2026-12-17
+  headers=simple http2=True
+    finder=limit=1
+    200 HTTP/2 9360 chars
+    oracle hosts: ['https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com']
+    total=330 returned=1 first=Software Engineer | 2026-12-15
+    finder=limit=3,offset=0,lastSelectedFacet=POSTING_DATES,selectedPostingDatesFacet=7,sortBy=POSTING_DATES_DESC
+    200 HTTP/2 12854 chars
+    oracle hosts: ['https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com']
+    total=51 returned=3 first=Senior Software Development Engineer in Test II - Linux Performance | 2026-12-17
+    finder=facetsList=LOCATIONS,limit=1
+    200 HTTP/2 5489 chars
+    oracle hosts: ['https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com']
+    total=330 returned=1 first=Software Engineer | 2026-12-15
+    United States facet id: 300000000469666
+    finder=limit=3,offset=0,lastSelectedFacet=POSTING_DATES,selectedPostingDatesFacet=7,sortBy=POSTING_DATES_DESC,selectedLocationsFacet=300000000469666
+    200 HTTP/2 11441 chars
+    oracle hosts: ['https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com']
+    total=19 returned=3 first=Senior Software Development Engineer in Test II - Linux Performance | 2026-12-17
+  headers=browser http2=False
+    finder=limit=1
+    200 HTTP/1.1 9360 chars
+    oracle hosts: ['https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com']
+    total=330 returned=1 first=Software Engineer | 2026-12-15
+    finder=limit=3,offset=0,lastSelectedFacet=POSTING_DATES,selectedPostingDatesFacet=7,sortBy=POSTING_DATES_DESC
+    200 HTTP/1.1 12854 chars
+    oracle hosts: ['https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com']
+    total=51 returned=3 first=Senior Software Development Engineer in Test II - Linux Performance | 2026-12-17
+    finder=facetsList=LOCATIONS,limit=1
+    200 HTTP/1.1 5489 chars
+    oracle hosts: ['https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com']
+    total=330 returned=1 first=Software Engineer | 2026-12-15
+    United States facet id: 300000000469666
+    finder=limit=3,offset=0,lastSelectedFacet=POSTING_DATES,selectedPostingDatesFacet=7,sortBy=POSTING_DATES_DESC,selectedLocationsFacet=300000000469666
+    200 HTTP/1.1 11441 chars
+    oracle hosts: ['https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com']
+    total=19 returned=3 first=Senior Software Development Engineer in Test II - Linux Performance | 2026-12-17
+  headers=browser http2=True
+    finder=limit=1
+    200 HTTP/2 9360 chars
+    oracle hosts: ['https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com']
+    total=330 returned=1 first=Software Engineer | 2026-12-15
+    finder=limit=3,offset=0,lastSelectedFacet=POSTING_DATES,selectedPostingDatesFacet=7,sortBy=POSTING_DATES_DESC
+    200 HTTP/2 12854 chars
+    oracle hosts: ['https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com']
+    total=51 returned=3 first=Senior Software Development Engineer in Test II - Linux Performance | 2026-12-17
+    finder=facetsList=LOCATIONS,limit=1
+    200 HTTP/2 5489 chars
+    oracle hosts: ['https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com']
+    total=330 returned=1 first=Software Engineer | 2026-12-15
+    United States facet id: 300000000469666
+    finder=limit=3,offset=0,lastSelectedFacet=POSTING_DATES,selectedPostingDatesFacet=7,sortBy=POSTING_DATES_DESC,selectedLocationsFacet=300000000469666
+    200 HTTP/2 11441 chars
+    oracle hosts: ['https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com']
+    total=19 returned=3 first=Senior Software Development Engineer in Test II - Linux Performance | 2026-12-17
+
+Saved to probe_results.txt

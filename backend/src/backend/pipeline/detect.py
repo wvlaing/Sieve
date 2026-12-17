@@ -3,12 +3,15 @@ from urllib.parse import urlparse
 
 import httpx
 
-# What to save for each ATS, followed by the board name (Apple and Workday: the whole link).
+from backend.adapters import oracle
+
+# What to save for each ATS, followed by the board name (Apple, Oracle and Workday: the whole link).
 BOARDS = {
     "greenhouse": "https://boards.greenhouse.io/",
     "ashby": "https://jobs.ashbyhq.com/",
     "lever": "https://jobs.lever.co/",
     "workday": "",
+    "oracle": "",
     "apple": "",
 }
 
@@ -26,6 +29,11 @@ PATTERNS = [
         "workday",
         r"(https?://[\w-]+\.wd\d+\.myworkdayjobs\.com/(?:[a-z]{2}(?:-[A-Z]{2})?/)?[\w-]+)",
     ),
+    # any domain; only kept if Oracle's API answers for it (see _is_oracle)
+    (
+        "oracle",
+        r"(https?://[\w.-]+(?:/hcmUI/CandidateExperience)?/[a-z]{2}(?:-[A-Za-z]{2})?/sites/[\w-]+)",
+    ),
     ("apple", r"(https?://jobs\.apple\.com[^\s\"'<>]*)"),
 ]
 
@@ -41,10 +49,28 @@ _JOB_ID = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}|\d{6,}")
 _LEGAL = {"inc", "llc", "ltd", "corp", "corporation", "co", "company", "gmbh", "plc"}
 
 
+def _is_oracle(url: str) -> bool:
+    """Does this job list have an Oracle API behind it, with jobs in it?"""
+    try:
+        page = httpx.get(
+            url, headers=oracle.PAGE_HEADERS, follow_redirects=True, timeout=15
+        )
+        search = oracle.search_url(*oracle.api_of(url, page.text), "limit=1")
+        items = httpx.get(search, timeout=15).json()["items"]
+        return bool(items and items[0].get("requisitionList"))
+    except httpx.HTTPError, ValueError, KeyError:
+        return False
+
+
 def _find(text: str) -> tuple[str, str] | None:
     for ats, pattern in PATTERNS:
         if m := re.search(pattern, text):
-            return ats, BOARDS[ats] + m[1]
+            found = BOARDS[ats] + m[1]
+            if ats == "oracle":
+                found += "/jobs"  # whatever followed the site is dropped
+                if not _is_oracle(found):
+                    continue
+            return ats, found
     return None
 
 
