@@ -16,15 +16,6 @@ def load_orgs(only_enabled: bool = False) -> list[Org]:
     ]
 
 
-def seed_orgs(missing_only: bool = False) -> None:
-    """Fill an empty orgs table with the starting list (see seed.sql). With
-    `missing_only`, a table that has orgs gets any starting ones it lacks."""
-    with connect() as con:
-        if not missing_only and con.execute(query("orgs/any")).fetchone():
-            return
-        con.execute(query("orgs/seed"))
-
-
 def add_org(org: Org) -> None:
     with connect() as con:
         con.execute(

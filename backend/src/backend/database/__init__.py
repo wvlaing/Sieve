@@ -12,7 +12,6 @@ from backend.database.filters._filters import (
     add_filter,
     load_filters,
     remove_filter,
-    seed_filters,
 )
 from backend.database.orgs._orgs import (
     add_org,
@@ -21,7 +20,6 @@ from backend.database.orgs._orgs import (
     load_orgs,
     pull_seconds,
     save_pull_seconds,
-    seed_orgs,
     set_enabled,
 )
 from backend.database.raw._jobs import (
@@ -37,14 +35,10 @@ from backend.database.settings._settings import load_settings, save_settings
 
 
 def setup() -> bool:
-    """Make sure the database and its tables are there, and fill a table that was
-    just made with its starting data. True if the database itself was created."""
+    """Make sure the database and its tables are there. True if the database itself
+    was created."""
     created_database = ensure_database()
-    created = ensure_tables()
-    if "orgs" in created:
-        seed_orgs()
-    if "filters" in created:
-        seed_filters()
+    ensure_tables()
     return created_database
 
 
@@ -75,8 +69,6 @@ __all__ = [
     "save_pull_seconds",
     "save_raw",
     "save_settings",
-    "seed_filters",
-    "seed_orgs",
     "set_enabled",
     "setup",
 ]

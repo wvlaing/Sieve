@@ -25,9 +25,3 @@ def remove_filter(applies_to: str, kind: str, keyword: str) -> bool:
             con.execute(query("filters/remove"), (applies_to, kind, keyword)).rowcount
             > 0
         )
-
-
-def seed_filters() -> None:
-    """Add the starting filters (see seed.sql). Existing ones are left alone."""
-    with connect() as con:
-        con.execute(query("filters/seed"))

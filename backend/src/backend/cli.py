@@ -5,7 +5,6 @@ uv run sieve refresh               pull new jobs once and exit
 uv run sieve full                  pull everything again once and exit
 uv run sieve orgs                  list the companies
 uv run sieve sql "STATEMENT"       run SQL (or -f FILE): the way to edit anything
-uv run sieve seed                  add starting companies and filters that are missing
 uv run sieve rm "Name"             delete a company, its filters and its jobs
 uv run sieve purge all "Name"      clear a company's raw and clean jobs
 uv run sieve purge raw "Name"      clear only its raw jobs
@@ -165,12 +164,6 @@ def purge(what: str, name: str) -> None:
         print(f"Cleared {database.delete_clean_for(match)} rows from jobs_clean.")
 
 
-def seed() -> None:
-    database.seed_orgs(missing_only=True)
-    database.seed_filters()
-    print("Starting companies and filters that were missing are added.")
-
-
 def _cell(value: object) -> str:
     return "NULL" if value is None else str(value).replace("\n", " ")
 
@@ -227,7 +220,6 @@ def main() -> None:
     sub.add_parser("refresh", help="pull new jobs once and exit")
     sub.add_parser("full", help="pull everything again once and exit")
     sub.add_parser("orgs", help="list the companies")
-    sub.add_parser("seed", help="add starting companies and filters that are missing")
     query = sub.add_parser(
         "sql",
         help="run SQL, the way to add, change or remove anything",
@@ -253,8 +245,6 @@ def main() -> None:
                 pull.run(full=args.command == "full")
             case "orgs":
                 database.export_orgs()
-            case "seed":
-                seed()
             case "sql":
                 sql(args.statement, args.file)
             case "rm":

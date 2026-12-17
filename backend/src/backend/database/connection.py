@@ -46,14 +46,10 @@ def ensure_database() -> bool:
         return True
 
 
-def ensure_tables() -> set[str]:
-    """Create whatever is missing. Returns the names of the tables this call made,
-    so setup() knows which ones to fill with their starting data."""
+def ensure_tables() -> None:
+    """Create whatever is missing."""
     with connect() as con:
-        before = {name for (name,) in con.execute(query("existing"))}
         con.execute(query("tables"))
-        after = {name for (name,) in con.execute(query("existing"))}
-    return after - before
 
 
 class Result(NamedTuple):
