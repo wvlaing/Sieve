@@ -5,7 +5,7 @@ uv run sieve refresh               pull new jobs once and exit
 uv run sieve full                  pull everything again once and exit
 uv run sieve orgs                  list the companies
 uv run sieve sql "STATEMENT"       run SQL (or -f FILE): the way to edit anything
-uv run sieve rm "Name"             delete a company, its filters and its jobs
+uv run sieve rm "Name" ["Name"...] delete companies, their filters and their jobs
 uv run sieve purge all "Name"      clear a company's raw and clean jobs
 uv run sieve purge raw "Name"      clear only its raw jobs
 uv run sieve purge clean "Name"    clear only its clean jobs
@@ -137,17 +137,29 @@ def _confirmed(question: str) -> bool:
     return False
 
 
-def remove(name: str) -> None:
-    if not (match := _find(name)):
+def remove(names: list[str]) -> None:
+    """Delete one or more companies. One yes covers them all."""
+    matches: list[str] = []
+    for name in names:
+        match = _find(name)
+        if match and match not in matches:
+            matches.append(match)
+    if not matches:
         return
-    count = database.raw_counts().get(match, 0)
-    if not _confirmed(f"Delete {match}, its filters and {count} saved jobs?"):
+    counts = database.raw_counts()
+    jobs = sum(counts.get(m, 0) for m in matches)
+    if len(matches) == 1:
+        question = f"Delete {matches[0]}, its filters and {jobs} saved jobs?"
+    else:
+        question = f"Delete {', '.join(matches)}, their filters and {jobs} saved jobs?"
+    if not _confirmed(question):
         return
-    database.delete_org(match)
-    # an org that was already gone from the table can still have jobs left
-    database.delete_raw_for(match)
-    database.delete_clean_for(match)
-    print(f"Deleted {match}.")
+    for match in matches:
+        database.delete_org(match)
+        # an org that was already gone from the table can still have jobs left
+        database.delete_raw_for(match)
+        database.delete_clean_for(match)
+        print(f"Deleted {match}.")
 
 
 def purge(what: str, name: str) -> None:
@@ -228,8 +240,8 @@ def main() -> None:
     )
     query.add_argument("statement", nargs="?", help="the SQL to run, in quotes")
     query.add_argument("-f", "--file", type=Path, help="run the SQL in this file")
-    rm = sub.add_parser("rm", help="delete a company, its filters and its jobs")
-    rm.add_argument("name")
+    rm = sub.add_parser("rm", help="delete companies, their filters and their jobs")
+    rm.add_argument("names", nargs="+", metavar="name")
     clear = sub.add_parser("purge", help="clear a company's jobs but keep the company")
     clear.add_argument("what", choices=["all", "raw", "clean"])
     clear.add_argument("name")
@@ -248,7 +260,7 @@ def main() -> None:
             case "sql":
                 sql(args.statement, args.file)
             case "rm":
-                remove(args.name)
+                remove(args.names)
             case "purge":
                 purge(args.what, args.name)
             case _:

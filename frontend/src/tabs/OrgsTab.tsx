@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { getJSON, postJSON, type CompaniesResponse } from '../api'
 import { ResizableTable, type Col } from '../components/ResizableTable'
 import { byText, fmt } from '../lib'
+import type { HeaderSlots } from './JobsTab'
 
 type SortKey = 'name' | 'ats' | 'found' | 'too_old' | 'non_us' | 'filtered' | 'eligible' | 'seconds'
 type CompanyCol = Col & { key: SortKey }
@@ -30,9 +32,10 @@ function duration(seconds: number | null) {
 type Props = {
   visible: boolean
   onChanged: () => void // the jobs on Home changed
+  slots: HeaderSlots // spots in the page header that this tab draws into
 }
 
-export function OrgsTab({ visible, onChanged }: Props) {
+export function OrgsTab({ visible, onChanged, slots }: Props) {
   const [data, setData] = useState<CompaniesResponse | null>(null) // null = not loaded yet
   const loaded = useRef(false)
   const [loadFailed, setLoadFailed] = useState(false)
@@ -40,7 +43,13 @@ export function OrgsTab({ visible, onChanged }: Props) {
   const [name, setName] = useState('')
   const [url, setUrl] = useState('')
   const [adding, setAdding] = useState(false)
-  const [result, setResult] = useState({ text: '', failed: false })
+  const [result, setResult] = useState({ text: '', failed: false }) // shown in the header
+  // Editing: renames and deletions are held here (by the company's current name) and
+  // only reach the server on Save.
+  const [editing, setEditing] = useState(false)
+  const [renames, setRenames] = useState<Record<string, string>>({})
+  const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set())
+  const [saving, setSaving] = useState(false)
 
   // read once at start so the first visit isn't empty, then again each time the tab
   // is shown, so counts follow pulls and filter edits
@@ -108,6 +117,74 @@ export function OrgsTab({ visible, onChanged }: Props) {
     }
   }
 
+  function startEditing() {
+    setRenames({})
+    setRemoved(new Set())
+    setResult({ text: '', failed: false })
+    setEditing(true)
+  }
+
+  function discard() {
+    setEditing(false)
+    setResult({ text: '', failed: false })
+    setRenames({})
+    setRemoved(new Set())
+  }
+
+  const changedNames = Object.entries(renames).filter(
+    ([old, now]) => !removed.has(old) && now.trim() !== old,
+  )
+  const dirty = removed.size > 0 || changedNames.length > 0
+
+  async function save() {
+    if (saving) return
+    if (changedNames.some(([, now]) => !now.trim())) {
+      fail(new Error("A company can't have a blank name. Fill it in, or remove it with the ✕."))
+      return
+    }
+    const gone = [...removed]
+    if (
+      gone.length &&
+      !window.confirm(
+        `Delete ${gone.length === 1 ? gone[0] : `${gone.length} companies`}, ` +
+          `${gone.length === 1 ? 'its' : 'their'} filters and saved jobs?`,
+      )
+    ) {
+      return
+    }
+    setSaving(true)
+    let last: CompaniesResponse | null = null
+    let done = 0
+    try {
+      for (const name of gone) {
+        last = await postJSON<CompaniesResponse>('/api/companies/delete', { name })
+        done++
+      }
+      for (const [name, new_name] of changedNames) {
+        last = await postJSON<CompaniesResponse>('/api/companies/rename', { name, new_name })
+        done++
+      }
+      if (last) setData(last)
+      discard()
+    } catch (err) {
+      fail(err)
+      // show what the server has now and keep the rest of the edits; Save then only
+      // does what is still left
+      try {
+        const res = await getJSON<CompaniesResponse>('/api/companies')
+        const have = new Set(res.companies.map((c) => c.name))
+        setData(res)
+        setRemoved((s) => new Set([...s].filter((n) => have.has(n))))
+        setRenames((r) => Object.fromEntries(Object.entries(r).filter(([n]) => have.has(n))))
+      } catch {
+        /* keep what we had */
+      }
+    } finally {
+      setSaving(false)
+      if (done) onChanged()
+    }
+  }
+
   function sortBy(key: SortKey) {
     // text: A to Z first; counts: most first. Click again to reverse.
     const first = key === 'name' || key === 'ats' ? 1 : -1
@@ -117,6 +194,7 @@ export function OrgsTab({ visible, onChanged }: Props) {
   const { key, dir } = sort
   const cols = columns(data?.max_age_days ?? 30)
   const rows = [...(data?.companies ?? [])]
+    .filter((c) => !removed.has(c.name))
     .sort((a, b) => {
       const order =
         key === 'name' || key === 'ats'
@@ -125,27 +203,75 @@ export function OrgsTab({ visible, onChanged }: Props) {
       return order * dir || byText(a.name, b.name)
     })
 
+  // like "488 new" on Jobs: the count, unless there is something to say
+  const statusText = result.text || `${fmt.format(rows.length)} orgs`
+
   return (
     <>
-      <form className="add-form" onSubmit={add}>
-        <h2>Add new</h2>
-        <div className="fields">
-          <label>
-            Company name
-            <input value={name} onChange={(e) => setName(e.target.value)} required />
-          </label>
-          <label className="grow">
-            Link to a job posting
-            <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} required />
-          </label>
-        </div>
-        <button type="submit" className="btn primary" disabled={adding}>
-          {adding ? 'Adding…' : 'Add'}
-        </button>
-      </form>
-      <p className={'add-result' + (result.failed ? ' error' : '')} aria-live="polite">
-        {result.text}
-      </p>
+      {visible &&
+        slots.status &&
+        createPortal(
+          <span className={'status' + (result.failed ? ' error' : '')} aria-live="polite">
+            {statusText}
+          </span>,
+          slots.status,
+        )}
+      {visible &&
+        slots.refresh &&
+        createPortal(
+          <>
+            {editing && dirty && (
+              <button type="button" className="btn" disabled={saving} onClick={discard}>
+                Discard
+              </button>
+            )}
+            <button
+              type="button"
+              className={'btn' + (editing && dirty ? ' primary' : '')}
+              disabled={saving || (!editing && !data)}
+              onClick={editing ? (dirty ? () => void save() : discard) : startEditing}
+            >
+              {saving ? 'Saving…' : editing ? (dirty ? 'Save' : 'Done') : 'Edit'}
+            </button>
+            <button
+              type={editing ? 'submit' : 'button'}
+              form="add-form"
+              className="btn icon"
+              aria-label="Add company"
+              title="Add company"
+              disabled={adding || saving}
+              onClick={editing ? undefined : startEditing} // opens the add row
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+            </button>
+          </>,
+          slots.refresh,
+        )}
+
+      {editing && (
+        <form id="add-form" className="add-form" onSubmit={add}>
+          <div className="fields">
+            <input
+              aria-label="Company to add"
+              placeholder="Company to add"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+            />
+            <input
+              className="grow"
+              type="url"
+              aria-label="Link to a job posting"
+              placeholder="Link to a job posting"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              required
+            />
+          </div>
+        </form>
+      )}
 
       <ResizableTable
         name="companies"
@@ -163,30 +289,53 @@ export function OrgsTab({ visible, onChanged }: Props) {
         )}
       >
         {rows.length ? (
-          rows.map((c) => (
-            <tr key={c.name}>
-              <td title={c.name}>
-                <div className="cell-flex">
-                  <span className="ell">{c.name}</span>
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    className="switch"
-                    aria-label={`Show ${c.name} jobs`}
-                    checked={c.enabled}
-                    onChange={(e) => setEnabled(c.name, e.target.checked)}
-                  />
-                </div>
-              </td>
-              <td>{c.ats}</td>
-              <td className="center">{fmt.format(c.found)}</td>
-              <td className="center">{fmt.format(c.too_old)}</td>
-              <td className="center">{fmt.format(c.non_us)}</td>
-              <td className="center">{fmt.format(c.filtered)}</td>
-              <td className="center">{fmt.format(c.eligible)}</td>
-              <td className="center">{duration(c.seconds)}</td>
-            </tr>
-          ))
+          rows.map((c) => {
+            const shown = renames[c.name] ?? c.name
+            return (
+              <tr key={c.name}>
+                <td title={c.name}>
+                  {editing ? (
+                    <div className="kw-edit">
+                      <input
+                        aria-label={`Name of ${c.name}`}
+                        autoComplete="off"
+                        value={shown}
+                        onChange={(e) => setRenames((r) => ({ ...r, [c.name]: e.target.value }))}
+                      />
+                      <button
+                        type="button"
+                        className="del"
+                        title="Delete this company"
+                        aria-label={`Delete ${c.name}`}
+                        onClick={() => setRemoved((s) => new Set(s).add(c.name))}
+                      >
+                        {'✕'}
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="cell-flex">
+                      <span className="ell">{c.name}</span>
+                      <input
+                        type="checkbox"
+                        role="switch"
+                        className="switch"
+                        aria-label={`Show ${c.name} jobs`}
+                        checked={c.enabled}
+                        onChange={(e) => setEnabled(c.name, e.target.checked)}
+                      />
+                    </div>
+                  )}
+                </td>
+                <td>{c.ats}</td>
+                <td className="center">{fmt.format(c.found)}</td>
+                <td className="center">{fmt.format(c.too_old)}</td>
+                <td className="center">{fmt.format(c.non_us)}</td>
+                <td className="center">{fmt.format(c.filtered)}</td>
+                <td className="center">{fmt.format(c.eligible)}</td>
+                <td className="center">{duration(c.seconds)}</td>
+              </tr>
+            )
+          })
         ) : (
           <tr>
             <td className="empty" colSpan={cols.length}>
@@ -199,9 +348,6 @@ export function OrgsTab({ visible, onChanged }: Props) {
           </tr>
         )}
       </ResizableTable>
-      <div className="footer-row">
-        <span className="status">{fmt.format(rows.length)} companies</span>
-      </div>
     </>
   )
 }

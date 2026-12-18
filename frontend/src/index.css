@@ -209,17 +209,20 @@ nav a[aria-current="page"] {
 
 /* Refresh and settings icon buttons */
 .refresh,
-.gear {
+.gear,
+.icon {
   color: var(--muted);
 }
 
 .refresh:hover,
-.gear:hover {
+.gear:hover,
+.icon:hover {
   color: var(--accent);
 }
 
 .refresh svg,
-.gear svg {
+.gear svg,
+.icon svg {
   width: 18px;
   height: 18px;
   fill: none;
@@ -471,12 +474,7 @@ th.filtered .head-menu svg {
   flex-wrap: wrap;
   align-items: flex-end;
   gap: var(--space-2);
-}
-
-.add-form h2 {
-  width: 100%;
-  margin: 0;
-  font-size: 1.1rem;
+  margin-bottom: var(--space-2);
 }
 
 .add-form input {
@@ -484,45 +482,14 @@ th.filtered .head-menu svg {
   padding: 0 0.75rem;
 }
 
-.add-form .btn {
-  height: 2.25rem;
-}
-
-.add-result {
-  min-height: 1.6rem;
-  margin-block: var(--space-2);
-  font-size: 0.9rem;
-}
-
-.add-result.error {
-  margin-block: var(--space-2);
-}
-
 .companies .grid-wrap {
-  max-height: calc(100vh - 22rem);
-  min-height: 16rem;
+  max-height: calc(100vh - 11.5rem);
+  min-height: 20rem;
 }
 
-/* Row under a table: count on one side, buttons on the other */
-.footer-row {
-  display: flex;
-  align-items: flex-end;
-  gap: var(--space-2);
-  margin-top: var(--space-2);
-  min-height: 2.25rem;
-}
-
-.footer-row .btn,
-.footer-row input,
-.footer-row select {
-  height: 2.25rem;
-  padding: 0 0.75rem;
-  font-size: 1rem;
-}
-
-.footer-row .btn {
-  display: inline-flex;
-  align-items: center;
+/* the add row is only there while editing */
+.companies:has(.add-form) .grid-wrap {
+  max-height: calc(100vh - 14.5rem);
 }
 
 .actions,
@@ -534,14 +501,6 @@ th.filtered .head-menu svg {
 
 .fields {
   flex: 1;
-}
-
-.fields label {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  color: var(--muted);
-  font-size: 0.85rem;
 }
 
 .fields .grow {
@@ -854,10 +813,32 @@ tr.sub:hover {
   max-width: 30rem;
 }
 
+.header-status .status.error {
+  margin-top: 0;
+}
+
 .header-refresh {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  margin-right: calc(
+    var(--space-2) - var(--space-4)
+  ); /* same gap to the gear as between buttons */
+}
+
+/* Every button up there is the same height; the icon ones are square */
+.header-refresh .btn,
+.header-settings .btn {
+  justify-content: center;
+  height: 2.25rem;
+  padding: 0 var(--space-3);
+}
+
+.header-refresh .refresh,
+.header-refresh .icon,
+.header-settings .gear {
+  width: 2.25rem;
+  padding: 0;
 }
 
 .header-settings {
@@ -867,10 +848,12 @@ tr.sub:hover {
 }
 
 .header-refresh:empty,
-.header-status:empty,
-.header-search:empty {
+.header-status:empty {
   display: none;
 }
+
+/* an empty search box is left in place as the spacer that keeps the tools at the right,
+   next to the gear */
 
 /* Page arrows beside "Posted" */
 .head-pager {

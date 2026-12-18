@@ -50,6 +50,19 @@ class CompanyToggle(BaseModel):
     enabled: bool
 
 
+class CompanyRename(BaseModel):
+    """The body of POST /api/companies/rename."""
+
+    name: str
+    new_name: str
+
+
+class CompanyDelete(BaseModel):
+    """The body of POST /api/companies/delete."""
+
+    name: str
+
+
 class SettingsEdit(BaseModel):
     """The body of POST /api/settings."""
 
@@ -249,6 +262,26 @@ def get_companies():
 def post_company(toggle: CompanyToggle):
     if not database.set_enabled(toggle.name, toggle.enabled):
         raise FilterError(f"Unknown company {toggle.name!r}")
+    return companies_view()
+
+
+@app.post("/api/companies/rename")
+def rename_company(edit: CompanyRename):
+    new = edit.new_name.strip()
+    if not new:
+        raise FilterError("A company needs a name")
+    taken = [*(o["name"] for o in database.load_orgs()), *database.raw_counts()]
+    if any(n != edit.name and n.casefold() == new.casefold() for n in taken):
+        raise FilterError(f"There is already a company called {new!r}")
+    if not database.rename_org(edit.name, new):
+        raise FilterError(f"Unknown company {edit.name!r}")
+    return companies_view()
+
+
+@app.post("/api/companies/delete")
+def delete_company(gone: CompanyDelete):
+    if not database.delete_org(gone.name):
+        raise FilterError(f"Unknown company {gone.name!r}")
     return companies_view()
 
 

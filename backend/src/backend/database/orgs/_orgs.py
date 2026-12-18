@@ -35,6 +35,16 @@ def delete_org(name: str) -> bool:
         return con.execute(query("orgs/delete"), {"name": name}).fetchone()[0] > 0
 
 
+def rename_org(old: str, new: str) -> bool:
+    """Give an org a new name, and move its jobs and filters with it. False if there
+    is no such org."""
+    with connect() as con:
+        return (
+            con.execute(query("orgs/rename"), {"old": old, "new": new}).fetchone()[0]
+            > 0
+        )
+
+
 def pull_seconds() -> dict[str, float]:
     """{org name: how long its last pull took}"""
     with connect() as con:

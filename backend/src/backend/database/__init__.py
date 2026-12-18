@@ -19,6 +19,7 @@ from backend.database.orgs._orgs import (
     export_orgs,
     load_orgs,
     pull_seconds,
+    rename_org,
     save_pull_seconds,
     set_enabled,
 )
@@ -64,6 +65,7 @@ __all__ = [
     "pull_seconds",
     "raw_counts",
     "remove_filter",
+    "rename_org",
     "replace_clean",
     "run_sql",
     "save_pull_seconds",

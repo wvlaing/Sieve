@@ -91,7 +91,11 @@ function App() {
           />
         </section>
         <section className="companies" hidden={tab !== 'orgs'}>
-          <OrgsTab visible={tab === 'orgs'} onChanged={() => setJobsVersion((v) => v + 1)} />
+          <OrgsTab
+            visible={tab === 'orgs'}
+            onChanged={() => setJobsVersion((v) => v + 1)}
+            slots={{ search: searchSlot, status: statusSlot, refresh: refreshSlot }}
+          />
         </section>
         <section className="filters" hidden={tab !== 'filters'}>
           <FiltersTab
