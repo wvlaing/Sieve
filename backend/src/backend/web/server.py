@@ -17,6 +17,7 @@ from pydantic import BaseModel
 from starlette.types import Scope
 
 from backend import config, database
+from backend.adapters import FOLDERS
 from backend.config import FRONTEND_DIST
 from backend.models import CleanJob
 from backend.pipeline import add, clean, pull, settings
@@ -112,6 +113,10 @@ def companies_view() -> dict[str, Any]:
             {
                 "name": o["name"],
                 "ats": o["ats"],
+                # "avature" / "bespoke" / None: which adapter folder reads this site
+                "family": FOLDERS.get(o["ats"]),
+                # Avature, but only the generic adapter is on it and it found nothing
+                "needs_custom": o["ats"] == "avature" and t.found == 0,
                 "found": t.found,
                 "too_old": t.too_old,
                 "non_us": t.non_us,

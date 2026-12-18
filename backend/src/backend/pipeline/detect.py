@@ -1,3 +1,4 @@
+import html
 import re
 from urllib.parse import urlparse
 
@@ -14,6 +15,14 @@ BOARDS = {
     "oracle": "",
     "phenom": "",
     "apple": "",
+    "avature": "",
+    # Avature sites with their own adapter (adapters/avature/): the link isn't used
+    "deloitte": "",
+    "epic": "",
+    "ibm": "",
+    "kpmg": "",
+    "mckinsey": "",
+    "slalom": "",
 }
 
 # Looked for in the url, then in the page. Group 1 is what goes after BOARDS.
@@ -42,6 +51,22 @@ PATTERNS = [
         r"(https?://[\w.-]+(?:/hcmUI/CandidateExperience)?/[a-z]{2}(?:-[A-Za-z]{2})?/sites/[\w-]+)",
     ),
     ("apple", r"(https?://jobs\.apple\.com[^\s\"'<>]*)"),
+    # Avature sites with their own adapter. Before the general Avature ones below,
+    # since Slalom's page has the same /SearchJobs address
+    ("deloitte", r"(https?://apply\.deloitte\.com(?:[^\s\"'<>]*\?[^\s\"'<>]*)?)"),
+    ("epic", r"(https?://(?:careers\.epic\.com|epic\.avature\.net))"),
+    ("ibm", r"(https?://(?:careers\.ibm\.com|(?:www\.)?ibm\.com/careers))"),
+    ("kpmg", r"(https?://www\.kpmguscareers\.com)"),
+    ("mckinsey", r"(https?://www\.mckinsey\.com/careers)"),
+    ("slalom", r"(https?://jobs\.slalom\.com)"),
+    # a standard Avature search page: the generic adapter reads it
+    (
+        "avature",
+        r"(https?://[\w.-]+(?:/[a-z]{2}_[A-Z]{2})?/[\w-]+/(?:SearchJobs/?(?:\?[^\s\"'<>]*)?|JobDetail))",
+    ),
+    # Any other link to Avature. It is saved as `avature` too, and shows up with no
+    # jobs: the Orgs page flags it as needing a custom adapter.
+    ("avature", r"(https?://[\w.-]*avature\.net)"),
 ]
 
 # Where to ask whether a guessed board exists.
@@ -82,6 +107,12 @@ def _find(text: str) -> tuple[str, str] | None:
     for ats, pattern in PATTERNS:
         if m := re.search(pattern, text):
             found = BOARDS[ats] + m[1]
+            if ats in ("avature", "deloitte"):
+                found = html.unescape(found)  # a link from a page has &amp; in it
+                if ats == "avature" and "/SearchJobs" not in found:
+                    found = found.removesuffix("/JobDetail") + "/SearchJobs/"
+            if ats == "ibm":
+                found = "https://www.ibm.com/careers/search"  # every IBM link is this
             if ats == "oracle":
                 found += "/jobs"  # whatever followed the site is dropped
                 if not _is_oracle(found):

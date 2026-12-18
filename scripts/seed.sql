@@ -13,7 +13,13 @@ INSERT INTO orgs (name, ats, uri) VALUES
     ('Adobe', 'phenom', 'https://careers.adobe.com/us/en/search-results'),
     ('HPE', 'phenom', 'https://careers.hpe.com/us/en/search-results'),
     ('Visa', 'workday', 'https://visa.wd5.myworkdayjobs.com/en-US/Visa'),
-    ('Rapid7', 'workday', 'https://mymoose.wd1.myworkdayjobs.com/careers')
+    ('Rapid7', 'workday', 'https://mymoose.wd1.myworkdayjobs.com/careers'),
+    ('Deloitte', 'deloitte', 'https://apply.deloitte.com'),
+    ('Epic', 'epic', 'https://epic.avature.net'),
+    ('IBM', 'ibm', 'https://www.ibm.com/careers'),
+    ('KPMG', 'kpmg', 'https://www.kpmguscareers.com'),
+    ('Mckinsey', 'mckinsey', 'https://www.mckinsey.com/careers'),
+    ('Slalom', 'slalom', 'https://jobs.slalom.com')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO filters (applies_to, kind, keyword) VALUES
