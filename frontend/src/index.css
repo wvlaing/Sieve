@@ -893,7 +893,7 @@ tr.sub:hover {
 }
 
 .filters .grid-wrap {
-  max-height: calc(100vh - 14.5rem);
+  max-height: calc(100vh - 11.5rem);
   min-height: 20rem;
 }
 

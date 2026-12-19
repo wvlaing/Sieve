@@ -455,6 +455,22 @@ export function FiltersTab({ visible, onChanged, slots }: Props) {
   return (
     <>
       {visible &&
+        slots.search &&
+        createPortal(
+          <input
+            type="search"
+            placeholder="Search filters"
+            aria-label="Search filters"
+            autoComplete="off"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value)
+              setMessage('')
+            }}
+          />,
+          slots.search,
+        )}
+      {visible &&
         slots.status &&
         createPortal(
           <span className="status" aria-live="polite">
@@ -465,20 +481,6 @@ export function FiltersTab({ visible, onChanged, slots }: Props) {
       {visible &&
         slots.refresh &&
         createPortal(<span className="status head-count">{countText}</span>, slots.refresh)}
-
-      <div className="toolbar">
-        <input
-          type="search"
-          placeholder="Search filters"
-          aria-label="Search filters"
-          autoComplete="off"
-          value={search}
-          onChange={(e) => {
-            setSearch(e.target.value)
-            setMessage('')
-          }}
-        />
-      </div>
 
       <ResizableTable
         name="filters2"

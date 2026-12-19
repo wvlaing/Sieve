@@ -42,10 +42,9 @@ export function OrgsTab({ visible, onChanged, slots }: Props) {
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'name', dir: 1 })
   const [name, setName] = useState('')
   const [url, setUrl] = useState('')
-  const [adding, setAdding] = useState(false)
   const [result, setResult] = useState({ text: '', failed: false }) // shown in the header
-  // Editing: renames and deletions are held here (by the company's current name) and
-  // only reach the server on Save.
+  // Editing: renames, deletions and a company being added are held here (by the company's
+  // current name) and only reach the server on Save.
   const [editing, setEditing] = useState(false)
   const [renames, setRenames] = useState<Record<string, string>>({})
   const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set())
@@ -75,27 +74,6 @@ export function OrgsTab({ visible, onChanged, slots }: Props) {
   const fail = (err: unknown) =>
     setResult({ text: err instanceof Error ? err.message : String(err), failed: true })
 
-  async function add(e: FormEvent) {
-    e.preventDefault()
-    setAdding(true)
-    setResult({ text: 'Finding the ATS and pulling jobs. This can take a few minutes.', failed: false })
-    try {
-      const res = await postJSON<CompaniesResponse & { message: string }>('/api/companies/add', {
-        name,
-        url,
-      })
-      setData({ max_age_days: res.max_age_days, companies: res.companies })
-      setResult({ text: res.message, failed: false })
-      setName('')
-      setUrl('')
-      onChanged()
-    } catch (err) {
-      fail(err)
-    } finally {
-      setAdding(false)
-    }
-  }
-
   async function setEnabled(company: string, enabled: boolean) {
     // flip the switch right away; the server takes a moment to answer
     const flip = (on: boolean) =>
@@ -120,6 +98,8 @@ export function OrgsTab({ visible, onChanged, slots }: Props) {
   function startEditing() {
     setRenames({})
     setRemoved(new Set())
+    setName('')
+    setUrl('')
     setResult({ text: '', failed: false })
     setEditing(true)
   }
@@ -129,17 +109,24 @@ export function OrgsTab({ visible, onChanged, slots }: Props) {
     setResult({ text: '', failed: false })
     setRenames({})
     setRemoved(new Set())
+    setName('')
+    setUrl('')
   }
 
   const changedNames = Object.entries(renames).filter(
     ([old, now]) => !removed.has(old) && now.trim() !== old,
   )
-  const dirty = removed.size > 0 || changedNames.length > 0
+  const adding = name.trim() !== '' || url.trim() !== '' // a company typed in the add row
+  const dirty = removed.size > 0 || changedNames.length > 0 || adding
 
   async function save() {
     if (saving) return
     if (changedNames.some(([, now]) => !now.trim())) {
       fail(new Error("A company can't have a blank name. Fill it in, or remove it with the ✕."))
+      return
+    }
+    if (adding && (!name.trim() || !url.trim())) {
+      fail(new Error('To add a company, fill in both its name and a link to one of its job postings.'))
       return
     }
     const gone = [...removed]
@@ -155,6 +142,8 @@ export function OrgsTab({ visible, onChanged, slots }: Props) {
     setSaving(true)
     let last: CompaniesResponse | null = null
     let done = 0
+    let message = ''
+    if (adding) setResult({ text: 'Finding the ATS for the new company…', failed: false })
     try {
       for (const name of gone) {
         last = await postJSON<CompaniesResponse>('/api/companies/delete', { name })
@@ -164,8 +153,18 @@ export function OrgsTab({ visible, onChanged, slots }: Props) {
         last = await postJSON<CompaniesResponse>('/api/companies/rename', { name, new_name })
         done++
       }
+      if (adding) {
+        const res = await postJSON<CompaniesResponse & { message: string }>('/api/companies/add', {
+          name: name.trim(),
+          url: url.trim(),
+        })
+        last = res
+        message = res.message
+        done++
+      }
       if (last) setData(last)
       discard()
+      if (message) setResult({ text: message, failed: false })
     } catch (err) {
       fail(err)
       // show what the server has now and keep the rest of the edits; Save then only
@@ -233,41 +232,34 @@ export function OrgsTab({ visible, onChanged, slots }: Props) {
             >
               {saving ? 'Saving…' : editing ? (dirty ? 'Save' : 'Done') : 'Edit'}
             </button>
-            <button
-              type={editing ? 'submit' : 'button'}
-              form="add-form"
-              className="btn icon"
-              aria-label="Add company"
-              title="Add company"
-              disabled={adding || saving}
-              onClick={editing ? undefined : startEditing} // opens the add row
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 5v14M5 12h14" />
-              </svg>
-            </button>
           </>,
           slots.refresh,
         )}
 
       {editing && (
-        <form id="add-form" className="add-form" onSubmit={add}>
+        <form
+          className="add-form"
+          onSubmit={(e: FormEvent) => {
+            e.preventDefault() // Enter in either box saves, same as the Save button
+            if (dirty) void save()
+          }}
+        >
           <div className="fields">
             <input
               aria-label="Company to add"
               placeholder="Company to add"
+              autoComplete="off"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              required
             />
             <input
               className="grow"
               type="url"
               aria-label="Link to a job posting"
               placeholder="Link to a job posting"
+              autoComplete="off"
               value={url}
               onChange={(e) => setUrl(e.target.value)}
-              required
             />
           </div>
         </form>
